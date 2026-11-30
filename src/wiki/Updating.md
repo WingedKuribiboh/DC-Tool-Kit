@@ -54,7 +54,7 @@ New versions come as an installer: `DC-Tool-Kit-<version>-windows.exe` (Windows)
 2. It removes the old toolkit files and puts the new ones in place. Your downloaded ISOs, programs and `ver.log` are kept.
 3. Run the updater afterwards to fetch anything new.
 
-On a Mac, double-click the `.zip` first to unzip it, then double-click the `.command` file that comes out. Do not run a `.command` that was sent or copied on its own: it loses its run permission. If macOS says it cannot verify the developer, go to **System Settings > Privacy & Security** and click **Open Anyway** (on older macOS: right-click the file > Open).
+On a Mac, double-click the `.zip` first to unzip it, then open **DC Tool Kit Installer** that comes out. If macOS says it cannot verify the developer, go to **System Settings > Privacy & Security** and click **Open Anyway** (on older macOS: right-click the file > Open).
 
 > [!warning]
 > Always update with the updater or the installer. Never copy, move or delete files by hand. See [[Drive Structure - DO NOT MODIFY]].

@@ -1,4 +1,5 @@
-// Compiled main executable for "BitLocker Key Entry.app".
+// Compiled main executable for "BitLocker Key Entry.app", also used by "DC Tool Kit Installer.app"
+// (build.sh compiles it into both; each app's Contents/Resources/main.sh is its own script).
 //
 // The app's logic is the bash script Contents/Resources/main.sh. macOS privacy controls (TCC,
 // "Removable Volumes") silently deny an app whose main executable is a script, so writing key.txt

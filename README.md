@@ -8,7 +8,7 @@ The repo is packed into two self-extracting installers in `dist\`. Each one asks
 | Package | Run it on | How |
 |---|---|---|
 | `DC-Tool-Kit-<version>-windows.exe` | Windows | Double-click, pick the stick, click Extract. Silent: `DC-Tool-Kit-<version>-windows.exe /target:E:\ /silent`. `/nolabel` skips the rename. |
-| `DC-Tool-Kit-<version>-mac.zip` | macOS | Double-click the zip to unzip it, then double-click the `DC-Tool-Kit-<version>-mac.command` inside and pick the stick. Or in Terminal: `bash DC-Tool-Kit-<version>-mac.command /Volumes/STICK` (add `--nolabel` to skip the rename). The zip keeps the installer's executable permission, which a bare `.command` loses when downloaded or copied through Windows. It is unsigned, so the first time macOS may block it: right-click > Open, or on macOS 15+ System Settings > Privacy & Security > Open Anyway. |
+| `DC-Tool-Kit-<version>-mac.zip` | macOS | Double-click the zip to unzip it, then open `DC Tool Kit Installer.app` and pick the stick. From Terminal: `bash "DC Tool Kit Installer.app/Contents/Resources/main.sh" /Volumes/STICK` (add `--nolabel` to skip the rename). The app is only built on a Mac (`build.sh`); a package built on Windows holds `DC-Tool-Kit-<version>-mac.command` instead (zipped, because a bare `.command` loses its run permission when downloaded or copied through Windows). It is unsigned, so the first time macOS may block it: right-click > Open, or on macOS 15+ System Settings > Privacy & Security > Open Anyway. |
 
 Build on a Mac (or Linux):
 1. Install mono once for the C# compiler (`brew install mono`) and the Xcode command line tools for Swift (`xcode-select --install`).

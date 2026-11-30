@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the self-extracting toolkit packages (macOS / Linux):
 #   dist/DC-Tool-Kit-<version>-windows.exe     double-click on Windows
-#   dist/DC-Tool-Kit-<version>-mac.zip         unzip, then double-click the .command inside on a Mac
+#   dist/DC-Tool-Kit-<version>-mac.zip         unzip, then double-click "DC Tool Kit Installer.app" on a Mac
 # Both extract to the stick you pick, hide programs/, system/ and ventoy/, rename the drive and give it
 # the toolkit icon (src/Icon/DCToolKit.ico for Windows, DCToolKit.icns for macOS).
 #
@@ -128,12 +128,52 @@ maccmd="$DIST/$NAME-mac.command"
 cat "$SFX/mac-header.sh" "$payload" > "$maccmd"
 zip -A -q "$maccmd" 2>/dev/null || true
 chmod 755 "$maccmd"
-# A bare .command loses its executable bit when downloaded or copied through Windows, and Finder then refuses
-# it ("you do not have appropriate access privileges"). Ship it in a zip, which keeps mode 755 for Archive Utility.
 mac="$DIST/$NAME-mac.zip"
 rm -f "$mac"
-(cd "$DIST" && zip -q -0 -X "$NAME-mac.zip" "$NAME-mac.command")
-rm -f "$maccmd"
+if [[ "$(uname)" == Darwin ]]; then
+    # Wrap the installer script in "DC Tool Kit Installer.app": Contents/Resources/main.sh is the script + zip,
+    # run by the compiled launcher shared with BitLocker Key Entry (a Mach-O main executable, so macOS lets it
+    # write to USB drives). Ad-hoc signed, then zipped with ditto, which keeps permissions and the signature.
+    appname="DC Tool Kit Installer"
+    stage="$DIST/macapp"; rm -rf "$stage"
+    app="$stage/$appname.app"
+    mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+    /usr/bin/xcrun clang -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=10.13 \
+        -o "$app/Contents/MacOS/$appname" src/BitLockerKeyEntry/launcher.c
+    mv "$maccmd" "$app/Contents/Resources/main.sh"
+    chmod 755 "$app/Contents/MacOS/$appname" "$app/Contents/Resources/main.sh"
+    cp src/Icon/DCToolKit.icns "$app/Contents/Resources/AppIcon.icns"
+    cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>	<string>en</string>
+	<key>CFBundleExecutable</key>	<string>$appname</string>
+	<key>CFBundleIconFile</key>	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>	<string>local.dctoolkit.installer</string>
+	<key>CFBundleInfoDictionaryVersion</key>	<string>6.0</string>
+	<key>CFBundleName</key>	<string>$appname</string>
+	<key>CFBundlePackageType</key>	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>	<string>$VERSION</string>
+	<key>CFBundleVersion</key>	<string>$VERSION</string>
+	<key>LSMinimumSystemVersion</key>	<string>10.13</string>
+	<key>NSHighResolutionCapable</key>	<true/>
+</dict>
+</plist>
+PLIST
+    /usr/bin/find "$app" -name '._*' -delete
+    /usr/bin/codesign --force --sign - "$app"
+    /usr/bin/codesign --verify --strict "$app"
+    (cd "$stage" && /usr/bin/ditto -c -k --keepParent "$appname.app" "$mac")
+    rm -rf "$stage"
+else
+    # No clang/codesign off a Mac: ship the bare installer script instead. A .command loses its executable bit when
+    # downloaded or copied through Windows, so it goes in a zip, which keeps mode 755 for Archive Utility.
+    echo "WARNING: not on a Mac - the Mac package holds DC-Tool-Kit-$VERSION-mac.command instead of an .app." >&2
+    (cd "$DIST" && zip -q -0 -X "$NAME-mac.zip" "$NAME-mac.command")
+    rm -f "$maccmd"
+fi
 
 rm -f "$payload"; rm -rf "$BUILD"
 echo "== Done"

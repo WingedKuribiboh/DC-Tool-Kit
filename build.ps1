@@ -139,6 +139,9 @@ Join-Files $win @("$Sfx\SelfExtractor.exe", $payload) $trailer
 $macCmd = Join-Path $Dist "$Name-mac.command"
 Join-Files $macCmd @("$Sfx\mac-header.sh", $payload) $null
 
+# A Mac build (build.sh) wraps this in "DC Tool Kit Installer.app"; Windows cannot compile or sign that, so a
+# Windows-built Mac package holds the bare installer script.
+Write-Warning 'The Mac installer app can only be built on a Mac (build.sh); the Mac package holds a .command instead.'
 # A bare .command loses its executable bit when it is downloaded or copied through Windows, and Finder then
 # refuses it ("you do not have appropriate access privileges"). So ship it inside a zip whose entry is marked
 # as a Unix file with mode 755: Archive Utility restores the bit when it unzips.
