@@ -1,0 +1,29 @@
+Signing the Mac installer (DC-Tool-Kit-<version>-mac.command)
+============================================================
+
+Run on a Mac, in Terminal, from the folder that holds the installer. Change the version to match.
+
+  VER=2026.11.29
+  chmod 755 "DC-Tool-Kit-$VER-mac.command"
+  codesign --force --sign - "DC-Tool-Kit-$VER-mac.command"
+
+Check it:
+
+  codesign --verify --verbose "DC-Tool-Kit-$VER-mac.command"
+
+Then zip it so the permission and signature survive the copy. ditto keeps both; Finder's
+Compress and the build's plain zip do not keep the signature:
+
+  ditto -c -k --keepParent "DC-Tool-Kit-$VER-mac.command" "DC-Tool-Kit-$VER-mac.zip"
+
+
+If a Mac still says "you do not have appropriate access privileges"
+-------------------------------------------------------------------
+The file lost its permission on the way. Fix it on that Mac (drag the file into Terminal after
+"chmod 755 " to fill in the path):
+
+  chmod 755 /path/to/DC-Tool-Kit-<version>-mac.command
+
+Or skip the permission entirely and run it with bash:
+
+  bash /path/to/DC-Tool-Kit-<version>-mac.command

@@ -8,7 +8,7 @@ The repo is packed into two self-extracting installers in `dist\`. Each one asks
 | Package | Run it on | How |
 |---|---|---|
 | `DC-Tool-Kit-<version>-windows.exe` | Windows | Double-click, pick the stick, click Extract. Silent: `DC-Tool-Kit-<version>-windows.exe /target:E:\ /silent`. `/nolabel` skips the rename. |
-| `DC-Tool-Kit-<version>-mac.command` | macOS | Double-click, pick the stick. Or in Terminal: `bash DC-Tool-Kit-<version>-mac.command /Volumes/STICK` (add `--nolabel` to skip the rename) |
+| `DC-Tool-Kit-<version>-mac.zip` | macOS | Double-click the zip to unzip it, then double-click the `DC-Tool-Kit-<version>-mac.command` inside and pick the stick. Or in Terminal: `bash DC-Tool-Kit-<version>-mac.command /Volumes/STICK` (add `--nolabel` to skip the rename). The zip keeps the installer's executable permission, which a bare `.command` loses when downloaded or copied through Windows. It is unsigned, so the first time macOS may block it: right-click > Open, or on macOS 15+ System Settings > Privacy & Security > Open Anyway. |
 
 Build on a Mac (or Linux):
 1. Install mono once for the C# compiler (`brew install mono`) and the Xcode command line tools for Swift (`xcode-select --install`).
@@ -60,7 +60,7 @@ The ISOs and most portable programs are **not stored in this repo**. They are do
 | `ventoy\script\autounattend.xml` (hidden) | Windows 11 answer file (see *Windows 11 unattended setup* below) |
 | `Reports` | Output from scripts, one folder per machine |
 | `autorun.inf`, `DCToolKit.ico`, `.VolumeIcon.icns` (hidden) | Drive name and icon (Windows / macOS) |
-| `key.txt` (drive root, created on demand) | BitLocker recovery key hand-off file; wiped after use |
+| `system\key.txt` (created on demand) | BitLocker recovery key hand-off file; wiped after use |
 | `src\` (repo only, not packaged) | Source and build scripts for the tools, plus dev-only tools (`ITToolkit`, `EFI-Breaker`) |
 | `build.sh`, `build.ps1`, `build.bat` (repo only) | Package builders (see above) |
 
@@ -70,7 +70,7 @@ Each launcher `.exe` in `Tools\` is a small stub that starts a program in `progr
 | Folder | Contents |
 |---|---|
 | `Tools\` | **UefiRebuilder.exe** - rebuilds the EFI system partition / boot files (real tool, not a stub). **NetUserManager.exe** - GUI for `net user`: change a local user's password, rename them, add/remove admin rights, create users (real tool; asks for admin) |
-| `Tools\BitLocker` | **BitLocker Unlock.exe** - GUI to unlock with a recovery password and decrypt (real tool). **BitLocker Key Entry.app** - macOS app that asks for the recovery password and writes `key.txt` to the stick |
+| `Tools\BitLocker` | **BitLocker Unlock.exe** - GUI to unlock with a recovery password and decrypt (real tool); the password can be typed in or read from `system\key.txt`, **Save key.txt** writes that file (works without admin) and **Clear key.txt** overwrites and deletes it. **BitLocker Key Entry.app** - macOS app that asks for the recovery password and writes `system/key.txt` to the stick |
 | `Tools\Storage` | Hard Disk Sentinel, Macrium Reflect (installer), MiniTool Partition Wizard (installer), Rufus, Samsung Magician (installer), WinDirStat |
 | `Tools\Malware Scans` | Adlice Protect (RogueKiller), AdwCleaner, Autoruns, Junkware Removal Tool, Malwarebytes (installer), Revo Uninstaller, rkill |
 | `Tools\Stress Test` | FurMark, FurMark (GUI), Prime95 |
@@ -110,7 +110,7 @@ Each launcher `.exe` in `Tools\` is a small stub that starts a program in `progr
 
   To change the account name, edit `<Name>` and `<Username>` in both `Shell-Setup` blocks. The file needs its `windowsPE` section: without it Setup does not copy the answer file into the installed system and nothing after the first reboot is applied. If it seems ignored: the ISO filenames must match `ventoy.json` exactly, boot in Ventoy's normal mode (not WIMBOOT/memdisk), pick the template (not "Boot without auto installation template") if Ventoy asks, and check that `C:\Windows\Panther\unattend.xml` exists on the installed machine.
 - Versions are tracked in `system\Update\ver.log` (`[ISO]`, `[Tools]`, `[Skipped]`).
-- BitLocker: on a Mac, plug in the stick and open `Tools/BitLocker/BitLocker Key Entry.app`. It asks for the 48-digit recovery password (dashes optional) and checks it, then opens a Save dialog already pointed at the drive root with `key.txt` filled in - click Save. It then offers to eject the stick. (The Save dialog is needed because macOS privacy rules block an unsigned app on a USB drive from writing to that drive directly, even with Full Disk Access; files picked in a Save dialog are allowed.) On Windows, paste the password into `key.txt` at the drive root (e.g. `E:\key.txt`) by hand instead. Then run `Tools\BitLocker\BitLocker Unlock.exe` on the locked machine. `key.txt` is overwritten and emptied right after the unlock attempt.
+- BitLocker: on a Mac, plug in the stick and open `Tools/BitLocker/BitLocker Key Entry.app`. It asks for the 48-digit recovery password (dashes optional) and checks it, then writes it to `system/key.txt` on the stick and offers to eject it. On Windows, run `Tools\BitLocker\BitLocker Unlock.exe`, type the password and click **Save key.txt** (decline the admin prompt if you only want to save the key), or paste it into `system\key.txt` (e.g. `E:\system\key.txt`; `system` is hidden) by hand. You can also skip key.txt and type the password straight into BitLocker Unlock.exe on the locked machine. Then run `Tools\BitLocker\BitLocker Unlock.exe` on the locked machine. `system\key.txt` is overwritten and emptied right after the unlock attempt.
   - The app is unsigned (ad-hoc). Run from the stick it opens normally; if it was downloaded (e.g. a GitHub zip) macOS blocks it - right-click > Open, or run `xattr -dr com.apple.quarantine "BitLocker Key Entry.app"`. The Mac package clears this flag for you.
 
 ## Rules

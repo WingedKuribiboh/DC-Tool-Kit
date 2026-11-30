@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the self-extracting toolkit packages (macOS / Linux):
 #   dist/DC-Tool-Kit-<version>-windows.exe     double-click on Windows
-#   dist/DC-Tool-Kit-<version>-mac.command     double-click on a Mac
+#   dist/DC-Tool-Kit-<version>-mac.zip         unzip, then double-click the .command inside on a Mac
 # Both extract to the stick you pick, hide programs/, system/ and ventoy/, rename the drive and give it
 # the toolkit icon (src/Icon/DCToolKit.ico for Windows, DCToolKit.icns for macOS).
 #
@@ -101,7 +101,7 @@ payload="$DIST/$NAME-payload.zip"
 rm -f "$payload"
 zip -r -q -9 -y "$payload" "${items[@]}" \
     -x '*.DS_Store' '*/._*' '._*' '*/__pycache__/*' '*.pyc' '*.iso' '*.part' '*.pdb' \
-       '*/Thumbs.db' '*/desktop.ini' '*/.gitkeep' 'system/Update/.bin/*' '*/_geexlab_log.txt' 'key.txt'
+       '*/Thumbs.db' '*/desktop.ini' '*/.gitkeep' 'system/Update/.bin/*' '*/_geexlab_log.txt' 'key.txt' 'system/key.txt'
 # Drive-root files: autorun.inf (Windows drive name + icon), DCToolKit.ico, .VolumeIcon.icns (Mac icon).
 droot="$DIST/driveroot"
 rm -rf "$droot"; mkdir -p "$droot"
@@ -124,10 +124,16 @@ offset=$(stat -f%z "$SFX/SelfExtractor.exe" 2>/dev/null || stat -c%s "$SFX/SelfE
 { cat "$SFX/SelfExtractor.exe" "$payload"; perl -e 'print pack("Q<", $ARGV[0]), "DCTKSFX1"' "$offset"; } > "$win"
 
 # macOS: [bash header][zip], offsets fixed with zip -A so unzip reads it cleanly.
-mac="$DIST/$NAME-mac.command"
-cat "$SFX/mac-header.sh" "$payload" > "$mac"
-zip -A -q "$mac" 2>/dev/null || true
-chmod 755 "$mac"
+maccmd="$DIST/$NAME-mac.command"
+cat "$SFX/mac-header.sh" "$payload" > "$maccmd"
+zip -A -q "$maccmd" 2>/dev/null || true
+chmod 755 "$maccmd"
+# A bare .command loses its executable bit when downloaded or copied through Windows, and Finder then refuses
+# it ("you do not have appropriate access privileges"). Ship it in a zip, which keeps mode 755 for Archive Utility.
+mac="$DIST/$NAME-mac.zip"
+rm -f "$mac"
+(cd "$DIST" && zip -q -0 -X "$NAME-mac.zip" "$NAME-mac.command")
+rm -f "$maccmd"
 
 rm -f "$payload"; rm -rf "$BUILD"
 echo "== Done"

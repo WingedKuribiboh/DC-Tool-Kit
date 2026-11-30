@@ -2,8 +2,10 @@
 // Unlocks a BitLocker volume with its 48-digit recovery password, turns BitLocker off and shows
 // decryption progress.
 //
-// Workflow: on another machine, put the recovery password into key.txt at the ROOT of the toolkit
-// stick (e.g. E:\key.txt) - on a Mac, Tools/BitLocker/BitLocker Key Entry.app prompts for it and writes the file. Plug the stick into the locked machine and run this. key.txt is wiped
+// Workflow: on another machine, put the recovery password into key.txt in the system folder of the toolkit
+// stick (e.g. E:\system\key.txt). Run this on that machine and use "Save key.txt" (no admin needed), or on a
+// Mac use Tools/BitLocker/BitLocker Key Entry.app. Plug the stick into the locked machine and run this. The
+// password can also be typed straight into the window instead of using key.txt. key.txt is wiped
 // (overwritten, then emptied) as soon as the unlock step has run, pass or fail, and again on exit.
 //
 // Targets .NET Framework 4.x / C# 5 so it builds with the csc.exe that ships with Windows (build.bat).
@@ -43,30 +45,28 @@ static class Program
 
     static void Start()
     {
-        if (!IsAdmin())
+        bool admin = IsAdmin();
+        if (!admin)
         {
-            // The release build has a requireAdministrator manifest; this covers builds without one.
+            // Unlocking needs admin, so ask for it. If the UAC prompt is declined (or this account
+            // can't elevate) open anyway in key-entry mode: saving key.txt doesn't need admin.
             try
             {
                 ProcessStartInfo psi = new ProcessStartInfo(Application.ExecutablePath);
                 psi.UseShellExecute = true;
                 psi.Verb = "runas";
                 Process.Start(psi);
+                return;
             }
-            catch (Exception e)
-            {
-                MessageBox.Show("This tool needs administrator rights to unlock and decrypt drives.\n\n" + e.Message,
-                    "BitLocker Unlock", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            return;
+            catch (Exception) { }
         }
         try { SetProcessDPIAware(); } catch (Exception) { }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        Application.Run(new MainForm());
+        Application.Run(new MainForm(admin));
     }
 
-    static bool IsAdmin()
+    public static bool IsAdmin()
     {
         try { return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator); }
         catch (Exception) { return false; }
@@ -75,31 +75,70 @@ static class Program
 
 static class KeyFile
 {
-    // key.txt lives at the root of the drive this program runs from (the toolkit stick).
+    // key.txt lives in the system folder of the drive this program runs from (X:\system\key.txt on the toolkit stick).
     public static string PathOnStick()
     {
         string root = Path.GetPathRoot(AppDomain.CurrentDomain.BaseDirectory);
-        return Path.Combine(root, "key.txt");
+        return Path.Combine(Path.Combine(root, "system"), "key.txt");
     }
 
-    // A recovery password is 8 groups of 6 digits. Each group is divisible by 11 and below 720896.
+    // Checks key.txt's contents. Returns an error message, or null with key set.
     public static string Validate(string text, out string key)
     {
         key = null;
-        if (text == null) return "key.txt not found at the root of the stick.";
-        string t = Regex.Replace(text, @"\s+", "");
-        if (t.Length == 0) return "key.txt is empty. Paste the 48-digit recovery password into it.";
-        if (!Regex.IsMatch(t, @"^(\d{6}-){7}\d{6}$"))
-            return "key.txt is not a recovery password (8 groups of 6 digits, separated by dashes).";
-        string[] groups = t.Split('-');
-        for (int i = 0; i < groups.Length; i++)
+        if (text == null) return "key.txt not found in the system folder of the stick. Enter the recovery password above.";
+        if (text.Trim().Length == 0) return "key.txt is empty. Enter the recovery password above.";
+        string err = Normalize(text, out key);
+        return err == null ? null : "key.txt: " + err;
+    }
+
+    // A recovery password is 8 groups of 6 digits. Each group is divisible by 11 and below 720896.
+    // Dashes and spaces are optional; key comes back in the dashed form manage-bde wants.
+    public static string Normalize(string text, out string key)
+    {
+        key = null;
+        string digits = Regex.Replace(text ?? "", @"[\s-]+", "");
+        if (digits.Length == 0) return "Nothing entered.";
+        if (!Regex.IsMatch(digits, @"^\d+$")) return "Only digits, dashes and spaces are allowed.";
+        if (digits.Length != 48) return "That has " + digits.Length + " digits. A recovery password has 48 (8 groups of 6).";
+        StringBuilder sb = new StringBuilder(55);
+        for (int i = 0; i < 8; i++)
         {
-            int n = int.Parse(groups[i], CultureInfo.InvariantCulture);
+            string g = digits.Substring(i * 6, 6);
+            int n = int.Parse(g, CultureInfo.InvariantCulture);
             if (n % 11 != 0 || n >= 720896)
-                return "Group " + (i + 1) + " of the recovery password (" + groups[i] + ") is not valid. Check for a typo.";
+                return "Group " + (i + 1) + " of the recovery password (" + g + ") is not valid. Check for a typo.";
+            if (i > 0) sb.Append('-');
+            sb.Append(g);
         }
-        key = t;
+        key = sb.ToString();
         return null;
+    }
+
+    // Creates or replaces system\key.txt and reads it back. Returns an error message, or null.
+    public static string Write(string key)
+    {
+        string p = PathOnStick();
+        try
+        {
+            string dir = Path.GetDirectoryName(p);
+            if (!Directory.Exists(dir))
+            {
+                DirectoryInfo di = Directory.CreateDirectory(dir);
+                di.Attributes |= FileAttributes.Hidden;   // same as the rest of the stick's system folder
+            }
+            if (File.Exists(p)) { Wipe(); File.SetAttributes(p, FileAttributes.Normal); }
+            using (FileStream fs = new FileStream(p, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                byte[] b = Encoding.ASCII.GetBytes(key + "\r\n");
+                fs.Write(b, 0, b.Length);
+                fs.Flush(true);
+            }
+            string back;
+            if (Validate(Read(), out back) != null || back != key) return "key.txt was written but reads back differently. Check the stick and try again.";
+            return null;
+        }
+        catch (Exception e) { return "Could not write " + p + ":\n" + e.Message; }
     }
 
     public static string Read()
@@ -133,22 +172,35 @@ static class KeyFile
         }
         catch (Exception) { return false; }
     }
+
+    // Wipes key.txt as above, then deletes it. Returns an error message, or null.
+    public static string Delete()
+    {
+        string p = PathOnStick();
+        if (!File.Exists(p)) return null;
+        if (!Wipe()) return "Could not overwrite " + p + ". Delete it by hand.";
+        try { File.Delete(p); return null; }
+        catch (Exception e) { return "key.txt was emptied but could not be deleted:\n" + e.Message; }
+    }
 }
 
 class MainForm : Form
 {
     ComboBox cboDrive;
-    Button btnRefresh, btnBegin, btnClose;
+    Button btnRefresh, btnBegin, btnClose, btnSave, btnClear;
     Label lblKey, lblStep;
+    TextBox txtKey;
     ProgressBar pb;
     TextBox log;
-    string key;
+    string key, typedKey;
+    readonly bool admin;
     volatile bool running, keyUsed;
 
-    public MainForm()
+    public MainForm(bool isAdmin)
     {
-        Text = "BitLocker Unlock & Decrypt";
-        ClientSize = new Size(560, 400);
+        admin = isAdmin;
+        Text = "BitLocker Unlock & Decrypt" + (admin ? "" : " (key entry only - not admin)");
+        ClientSize = new Size(560, 432);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -173,26 +225,56 @@ class MainForm : Form
         btnRefresh.Click += delegate { LoadDrives(); CheckKey(); };
         Controls.Add(btnRefresh);
 
+        btnClear = new Button();
+        btnClear.Text = "Clear key.txt";
+        btnClear.Location = new Point(458, 11);
+        btnClear.Width = 90;
+        btnClear.Click += delegate { ClearKey(); };
+        Controls.Add(btnClear);
+
+        Label lblEntry = new Label();
+        lblEntry.Text = "Recovery password:";
+        lblEntry.AutoSize = true;
+        lblEntry.Location = new Point(12, 50);
+        Controls.Add(lblEntry);
+
+        txtKey = new TextBox();
+        txtKey.Location = new Point(120, 46);
+        txtKey.Width = 330;
+        txtKey.MaxLength = 80;
+        txtKey.Font = new Font("Consolas", 9f);
+        txtKey.TextChanged += delegate { CheckKey(); };
+        Controls.Add(txtKey);
+
+        btnSave = new Button();
+        btnSave.Text = "Save key.txt";
+        btnSave.Location = new Point(458, 45);
+        btnSave.Width = 90;
+        btnSave.Click += delegate { SaveKey(); };
+        Controls.Add(btnSave);
+
         lblKey = new Label();
-        lblKey.Location = new Point(12, 48);
+        lblKey.Location = new Point(12, 80);
         lblKey.Size = new Size(536, 36);
         Controls.Add(lblKey);
 
         btnBegin = new Button();
         btnBegin.Text = "Decrypt!";
-        btnBegin.Location = new Point(12, 90);
+        btnBegin.Location = new Point(12, 122);
         btnBegin.Size = new Size(120, 32);
         btnBegin.Click += delegate { Begin(); };
         Controls.Add(btnBegin);
 
         lblStep = new Label();
-        lblStep.Text = "Ready.";
-        lblStep.Location = new Point(144, 98);
-        lblStep.Size = new Size(404, 20);
+        lblStep.Text = admin ? "Ready." : "Not running as administrator: you can save key.txt, but unlocking needs admin.";
+        lblStep.ForeColor = admin ? SystemColors.ControlText : Color.DarkRed;
+        lblStep.Location = new Point(144, 122);
+        lblStep.Size = new Size(404, 34);
+        lblStep.TextAlign = ContentAlignment.MiddleLeft;
         Controls.Add(lblStep);
 
         pb = new ProgressBar();
-        pb.Location = new Point(12, 132);
+        pb.Location = new Point(12, 164);
         pb.Size = new Size(536, 22);
         pb.Minimum = 0;
         pb.Maximum = 1000;
@@ -203,13 +285,13 @@ class MainForm : Form
         log.ReadOnly = true;
         log.ScrollBars = ScrollBars.Vertical;
         log.Font = new Font("Consolas", 9f);
-        log.Location = new Point(12, 164);
+        log.Location = new Point(12, 196);
         log.Size = new Size(536, 190);
         Controls.Add(log);
 
         btnClose = new Button();
         btnClose.Text = "Close";
-        btnClose.Location = new Point(468, 362);
+        btnClose.Location = new Point(468, 394);
         btnClose.Size = new Size(80, 28);
         btnClose.Click += delegate { Close(); };
         Controls.Add(btnClose);
@@ -239,36 +321,94 @@ class MainForm : Form
         else if (cboDrive.Items.Count > 0) cboDrive.SelectedIndex = 0;
     }
 
+    // A password typed into the box wins over key.txt; with the box empty, key.txt is used.
     void CheckKey()
     {
-        string err = KeyFile.Validate(KeyFile.Read(), out key);
-        if (err == null)
+        string err;
+        typedKey = null;
+        if (txtKey.Text.Trim().Length > 0)
         {
-            lblKey.ForeColor = Color.DarkGreen;
-            lblKey.Text = "Recovery password found in key.txt (ends in " + key.Substring(key.Length - 6) + ").";
+            err = KeyFile.Normalize(txtKey.Text, out key);
+            if (err == null)
+            {
+                typedKey = key;
+                SetKeyLabel(true, "Using the recovery password entered above (ends in " + key.Substring(key.Length - 6) + ")." +
+                    (admin ? "" : " Save it to key.txt for the locked PC."));
+            }
+            else SetKeyLabel(false, err);
         }
         else
         {
-            lblKey.ForeColor = Color.DarkRed;
-            lblKey.Text = err;
+            err = KeyFile.Validate(KeyFile.Read(), out key);
+            if (err == null) SetKeyLabel(true, "Recovery password found in key.txt (ends in " + key.Substring(key.Length - 6) + ").");
+            else SetKeyLabel(false, err);
         }
-        btnBegin.Enabled = err == null && !running && cboDrive.Items.Count > 0;
+        btnSave.Enabled = typedKey != null && !running;
+        btnClear.Enabled = File.Exists(KeyFile.PathOnStick()) && !(running && !keyUsed);
+        btnBegin.Enabled = admin && err == null && !running && cboDrive.Items.Count > 0;
+    }
+
+    void SetKeyLabel(bool ok, string text)
+    {
+        lblKey.ForeColor = ok ? Color.DarkGreen : Color.DarkRed;
+        lblKey.Text = text;
+    }
+
+    void ClearKey()
+    {
+        if (running && !keyUsed) return;
+        string p = KeyFile.PathOnStick();
+        if (!File.Exists(p)) { CheckKey(); return; }
+        if (MessageBox.Show(this, "Overwrite and delete " + p + "?", Text,
+                MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+        string err = KeyFile.Delete();
+        if (err == null) Log("key.txt wiped and deleted.");
+        else
+        {
+            Log("WARNING: " + err.Replace('\n', ' '));
+            MessageBox.Show(this, err, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        CheckKey();
+    }
+
+    void SaveKey()
+    {
+        CheckKey();
+        if (typedKey == null) return;
+        string existing;
+        if (KeyFile.Validate(KeyFile.Read(), out existing) == null && existing != typedKey &&
+            MessageBox.Show(this, "key.txt already holds a different recovery password (ends in " + existing.Substring(existing.Length - 6) +
+                "). Replace it?", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+        string tail = typedKey.Substring(typedKey.Length - 6);
+        string err = KeyFile.Write(typedKey);
+        if (err != null)
+        {
+            Log("Saving key.txt failed.");
+            MessageBox.Show(this, err, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+        Log("Saved recovery password (ends in " + tail + ") to " + KeyFile.PathOnStick());
+        txtKey.Clear();   // from here on the file is the source
+        MessageBox.Show(this, "Saved " + KeyFile.PathOnStick() + " (ends in " + tail + ").\n\n" +
+            "Plug the stick into the locked PC and run Tools\\BitLocker\\BitLocker Unlock.exe. It wipes key.txt after unlocking.",
+            Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     void Begin()
     {
         CheckKey();
-        if (key == null) return;
+        if (key == null || !admin) return;
         string drive = cboDrive.SelectedItem as string;
         if (drive == null) return;
         if (MessageBox.Show(this, "Unlock " + drive + " and turn BitLocker OFF (fully decrypt it)?\n\n" +
-                "Decryption keeps running in the background if you close this window.\nkey.txt will be wiped after the unlock step.",
+                "Decryption keeps running in the background if you close this window.\nkey.txt (if any) will be wiped after the unlock step.",
                 Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
 
         running = true;
-        btnBegin.Enabled = btnRefresh.Enabled = cboDrive.Enabled = false;
+        btnBegin.Enabled = btnRefresh.Enabled = cboDrive.Enabled = btnSave.Enabled = txtKey.Enabled = false;
         string k = key;
         key = null;
+        txtKey.Clear();   // don't leave a typed password on screen
         Thread t = new Thread(delegate () { Run(drive, k); });
         t.IsBackground = true;
         t.Start();
@@ -329,7 +469,7 @@ class MainForm : Form
         {
             if (!keyUsed) { keyUsed = true; WipeKey(); }
             running = false;
-            Ui(delegate { btnRefresh.Enabled = cboDrive.Enabled = true; CheckKey(); });
+            Ui(delegate { btnRefresh.Enabled = cboDrive.Enabled = txtKey.Enabled = true; CheckKey(); });
         }
     }
 

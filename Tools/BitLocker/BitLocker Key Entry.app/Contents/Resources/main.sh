@@ -1,6 +1,6 @@
 #!/bin/bash
 # BitLocker Key Entry (macOS) - asks for a 48-digit BitLocker recovery password and writes it to
-# key.txt at the root of the toolkit stick this app runs from. "BitLocker Unlock.exe" (Windows)
+# system/key.txt on the toolkit stick this app runs from. "BitLocker Unlock.exe" (Windows)
 # reads key.txt on the locked machine and wipes it after the unlock step.
 #
 # Plain bash + osascript, run by the small compiled launcher in Contents/MacOS (see
@@ -68,14 +68,15 @@ vol_root() {
 
 root=$(vol_root "$BLKE_SELF")
 while [ -z "$root" ] || [ ! -d "$root" ]; do
-    c=$(msg caution "This app is not running from a USB drive. Select the toolkit drive to write key.txt to." "Quit" "Select Drive") || exit 0
+    c=$(msg caution "This app is not running from a USB drive. Select the toolkit drive to write system/key.txt to." "Quit" "Select Drive") || exit 0
     [ "$c" = "Select Drive" ] || exit 0
     picked=$(choose_drive) || exit 0
     root=$(vol_root "$picked")
     [ -z "$root" ] && { msg stop "Pick a drive under /Volumes (the USB stick), not a folder on this Mac." "OK" >/dev/null || exit 0; }
 done
 volname="${root#/Volumes/}"
-keyfile="$root/key.txt"
+sysdir="$root/system"
+keyfile="$sysdir/key.txt"
 
 # Turns a failed write's error text into advice. Don't trust [ -w ]: macOS privacy controls
 # (Removable Volumes) can make access() say no even though the drive is writable, or vice versa.
@@ -92,7 +93,8 @@ write_help() {
 }
 
 # Prove we can write before asking for 48 digits.
-probe="$root/.blke-write-test"
+/bin/mkdir -p "$sysdir" 2>/dev/null
+probe="$sysdir/.blke-write-test"
 if ! werr=$( { : > "$probe"; } 2>&1 ); then
     msg stop "Can't write to \"$volname\".
 
@@ -101,10 +103,10 @@ macOS said: ${werr##*: }
 $(write_help "$werr")" "Quit" >/dev/null
     exit 1
 fi
-/bin/rm -f "$probe" "$root/._.blke-write-test" 2>/dev/null
+/bin/rm -f "$probe" "$sysdir/._.blke-write-test" 2>/dev/null
 
 if [ -s "$keyfile" ]; then
-    c=$(msg caution "key.txt on \"$volname\" already has something in it. Replace it?" "Quit" "Replace") || exit 0
+    c=$(msg caution "system/key.txt on \"$volname\" already has something in it. Replace it?" "Quit" "Replace") || exit 0
     [ "$c" = "Replace" ] || exit 0
 fi
 
@@ -154,7 +156,7 @@ umask 077
 [ -e "$keyfile" ] && /usr/bin/chflags nouchg "$keyfile" 2>/dev/null
 if ! werr=$( { printf '%s\r\n' "$KEY" > "$keyfile"; } 2>&1 ); then
     KEY=""
-    msg stop "Could not write key.txt to \"$volname\".
+    msg stop "Could not write system/key.txt to \"$volname\".
 
 macOS said: ${werr##*: }
 
@@ -162,7 +164,7 @@ $(write_help "$werr")" "Quit" >/dev/null
     exit 1
 fi
 /bin/sync
-/bin/rm -f "$root/._key.txt" 2>/dev/null
+/bin/rm -f "$sysdir/._key.txt" 2>/dev/null
 
 saved=$(/usr/bin/tr -d '\r\n' < "$keyfile" 2>/dev/null)
 tail6="${KEY: -6}"
@@ -173,7 +175,7 @@ if [ "$saved" != "$KEY" ]; then
 fi
 KEY=""; saved=""
 
-choice=$(msg note "Saved key.txt to \"$volname\" (ends in $tail6).
+choice=$(msg note "Saved system/key.txt to \"$volname\" (ends in $tail6).
 
 Plug the stick into the locked PC and run Tools/BitLocker/BitLocker Unlock.exe. It wipes key.txt after unlocking." "Done" "Eject Drive") || exit 0
 

@@ -1,6 +1,6 @@
 # Builds the self-extracting toolkit packages (Windows):
 #   dist\DC-Tool-Kit-<version>-windows.exe     double-click on Windows
-#   dist\DC-Tool-Kit-<version>-mac.command     double-click on a Mac
+#   dist\DC-Tool-Kit-<version>-mac.zip         unzip, then double-click the .command inside on a Mac
 # Both extract to the stick you pick, hide programs\, system\ and ventoy\, rename the drive and give it
 # the toolkit icon (src\Icon\DCToolKit.ico for Windows, DCToolKit.icns for macOS).
 #
@@ -136,8 +136,37 @@ $trailer = [BitConverter]::GetBytes([long]$offset) + [Text.Encoding]::ASCII.GetB
 Join-Files $win @("$Sfx\SelfExtractor.exe", $payload) $trailer
 
 # macOS: [bash header][zip]. unzip on the Mac finds the zip after the header.
-$mac = Join-Path $Dist "$Name-mac.command"
-Join-Files $mac @("$Sfx\mac-header.sh", $payload) $null
+$macCmd = Join-Path $Dist "$Name-mac.command"
+Join-Files $macCmd @("$Sfx\mac-header.sh", $payload) $null
+
+# A bare .command loses its executable bit when it is downloaded or copied through Windows, and Finder then
+# refuses it ("you do not have appropriate access privileges"). So ship it inside a zip whose entry is marked
+# as a Unix file with mode 755: Archive Utility restores the bit when it unzips.
+$mac = Join-Path $Dist "$Name-mac.zip"
+Remove-Item -ErrorAction SilentlyContinue $mac
+$zfs = [IO.File]::Open($mac, 'Create')
+try {
+    $za = New-Object IO.Compression.ZipArchive($zfs, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $e = $za.CreateEntry("$Name-mac.command", [IO.Compression.CompressionLevel]::NoCompression)  # payload is already compressed
+        $e.ExternalAttributes = 0x81ED -shl 16   # S_IFREG | 0755
+        $src = [IO.File]::OpenRead($macCmd); $dst = $e.Open()
+        try { $src.CopyTo($dst) } finally { $dst.Dispose(); $src.Dispose() }
+    } finally { $za.Dispose() }
+} finally { $zfs.Dispose() }
+# .NET on Windows writes "version made by" = MS-DOS, and unzip tools then ignore the Unix mode. Patch the one
+# central-directory entry to say Unix (host byte 3). EOCD is the last 22 bytes (no comment); its +16 is the CD offset.
+$zfs = [IO.File]::Open($mac, 'Open', 'ReadWrite')
+try {
+    $buf = New-Object byte[] 22
+    [void]$zfs.Seek(-22, 'End'); [void]$zfs.Read($buf, 0, 22)
+    if ([BitConverter]::ToUInt32($buf, 0) -ne 0x06054b50) { throw "Unexpected zip layout in $mac" }
+    $cd = [BitConverter]::ToUInt32($buf, 16)
+    [void]$zfs.Seek($cd, 'Begin'); [void]$zfs.Read($buf, 0, 6)
+    if ([BitConverter]::ToUInt32($buf, 0) -ne 0x02014b50) { throw "Unexpected zip layout in $mac" }
+    [void]$zfs.Seek($cd + 5, 'Begin'); $zfs.WriteByte(3)
+} finally { $zfs.Dispose() }
+Remove-Item $macCmd
 
 Remove-Item $payload
 Remove-Item -Recurse -Force $Build
