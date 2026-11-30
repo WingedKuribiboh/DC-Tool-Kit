@@ -6,3 +6,4 @@ Tools
 programs
 system
 ventoy
+wiki.html

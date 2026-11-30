@@ -36,7 +36,7 @@ static class SelfExtractor
     // files are never deleted.
     static readonly string[] OldItems = {
         "Tools", "system", "ventoy", "src", "UpdateToolkit.exe", "UpdateToolkit.app", "UpdateToolkit.command",
-        "ITToolkit.exe", "BitLocker Key Entry.app", "README.md", "autorun.inf", "DCToolKit.ico", ".VolumeIcon.icns",
+        "ITToolkit.exe", "BitLocker Key Entry.app", "README.md", "wiki.html", "autorun.inf", "DCToolKit.ico", ".VolumeIcon.icns",
         "build.sh", "build.ps1", "build.bat", ".gitignore", ".gitattributes" };
     // Where older layouts kept the updater's version log (newest first). It records which ISO / program
     // versions are installed, so it is carried over; without it everything would be downloaded again.

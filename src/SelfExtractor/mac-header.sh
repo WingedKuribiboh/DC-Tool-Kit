@@ -17,7 +17,7 @@ KEEP_IF_EXISTS=(system/Update/ver.log)
 # Old-version cleanup: everything the toolkit has ever put at the drive root, in any layout. Deleted before
 # extracting so nothing stale is left; ISO/ and programs/ are never touched and unknown files are never deleted.
 OLD_ITEMS=(Tools system ventoy src UpdateToolkit.exe UpdateToolkit.app UpdateToolkit.command ITToolkit.exe
-           "BitLocker Key Entry.app" README.md autorun.inf DCToolKit.ico .VolumeIcon.icns
+           "BitLocker Key Entry.app" README.md wiki.html autorun.inf DCToolKit.ico .VolumeIcon.icns
            build.sh build.ps1 build.bat .gitignore .gitattributes)
 # Where older layouts kept ver.log (newest first). It records the installed ISO / program versions, so it is
 # carried over; without it the updater would download everything again.
