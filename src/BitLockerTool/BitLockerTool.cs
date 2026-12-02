@@ -3,8 +3,8 @@
 // decryption progress.
 //
 // Workflow: on another machine, put the recovery password into key.txt in the system folder of the toolkit
-// stick (e.g. E:\system\key.txt). Run this on that machine and use "Save key.txt" (no admin needed), or on a
-// Mac use Tools/BitLocker/BitLocker Key Entry.app. Plug the stick into the locked machine and run this. The
+// drive (e.g. E:\system\key.txt). Run this on that machine and use "Save key.txt" (no admin needed), or on a
+// Mac use Tools/BitLocker/BitLocker Key Entry.app. Plug the drive into the locked machine and run this. The
 // password can also be typed straight into the window instead of using key.txt. key.txt is wiped
 // (overwritten, then emptied) as soon as the unlock step has run, pass or fail, and again on exit.
 //
@@ -75,7 +75,7 @@ static class Program
 
 static class KeyFile
 {
-    // key.txt lives in the system folder of the drive this program runs from (X:\system\key.txt on the toolkit stick).
+    // key.txt lives in the system folder of the drive this program runs from (X:\system\key.txt on the toolkit drive).
     public static string PathOnStick()
     {
         string root = Path.GetPathRoot(AppDomain.CurrentDomain.BaseDirectory);
@@ -86,7 +86,7 @@ static class KeyFile
     public static string Validate(string text, out string key)
     {
         key = null;
-        if (text == null) return "key.txt not found in the system folder of the stick. Enter the recovery password above.";
+        if (text == null) return "key.txt not found in the system folder of the drive. Enter the recovery password above.";
         if (text.Trim().Length == 0) return "key.txt is empty. Enter the recovery password above.";
         string err = Normalize(text, out key);
         return err == null ? null : "key.txt: " + err;
@@ -125,7 +125,7 @@ static class KeyFile
             if (!Directory.Exists(dir))
             {
                 DirectoryInfo di = Directory.CreateDirectory(dir);
-                di.Attributes |= FileAttributes.Hidden;   // same as the rest of the stick's system folder
+                di.Attributes |= FileAttributes.Hidden;   // same as the rest of the drive's system folder
             }
             if (File.Exists(p)) { Wipe(); File.SetAttributes(p, FileAttributes.Normal); }
             using (FileStream fs = new FileStream(p, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -135,7 +135,7 @@ static class KeyFile
                 fs.Flush(true);
             }
             string back;
-            if (Validate(Read(), out back) != null || back != key) return "key.txt was written but reads back differently. Check the stick and try again.";
+            if (Validate(Read(), out back) != null || back != key) return "key.txt was written but reads back differently. Check the drive and try again.";
             return null;
         }
         catch (Exception e) { return "Could not write " + p + ":\n" + e.Message; }
@@ -150,7 +150,7 @@ static class KeyFile
 
     // Overwrite the contents with zeros, then truncate to 0 bytes. The empty file is kept so the
     // next tech knows where to paste. Flash storage can't guarantee the old blocks are gone, so the
-    // stick still has to stay physically controlled.
+    // drive still has to stay physically controlled.
     public static bool Wipe()
     {
         string p = PathOnStick();
@@ -390,7 +390,7 @@ class MainForm : Form
         Log("Saved recovery password (ends in " + tail + ") to " + KeyFile.PathOnStick());
         txtKey.Clear();   // from here on the file is the source
         MessageBox.Show(this, "Saved " + KeyFile.PathOnStick() + " (ends in " + tail + ").\n\n" +
-            "Plug the stick into the locked PC and run Tools\\BitLocker\\BitLocker Unlock.exe. It wipes key.txt after unlocking.",
+            "Plug the drive into the locked PC and run Tools\\BitLocker\\BitLocker Unlock.exe. It wipes key.txt after unlocking.",
             Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 

@@ -13,6 +13,20 @@
             "state": {
               "type": "markdown",
               "state": {
+                "file": "Features.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Features"
+            }
+          },
+          {
+            "id": "bf92d5dd19e72f5a",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
                 "file": "index.md",
                 "mode": "source",
                 "source": false
@@ -21,7 +35,8 @@
               "title": "index"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -88,92 +103,7 @@
   "right": {
     "id": "394d0b249f43afc8",
     "type": "split",
-    "children": [
-      {
-        "id": "6de042c6831b4194",
-        "type": "tabs",
-        "children": [
-          {
-            "id": "8e464d6cc58dc385",
-            "type": "leaf",
-            "state": {
-              "type": "backlink",
-              "state": {
-                "file": "index.md",
-                "collapseAll": false,
-                "extraContext": false,
-                "sortOrder": "alphabetical",
-                "showSearch": false,
-                "searchQuery": "",
-                "backlinkCollapsed": false,
-                "unlinkedCollapsed": true
-              },
-              "icon": "links-coming-in",
-              "title": "Backlinks"
-            }
-          },
-          {
-            "id": "0de2103518972f41",
-            "type": "leaf",
-            "state": {
-              "type": "outgoing-link",
-              "state": {
-                "file": "Welcome.md",
-                "linksCollapsed": false,
-                "unlinkedCollapsed": true
-              },
-              "icon": "links-going-out",
-              "title": "Outgoing links"
-            }
-          },
-          {
-            "id": "507eeb03a2ed5a49",
-            "type": "leaf",
-            "state": {
-              "type": "tag",
-              "state": {
-                "sortOrder": "frequency",
-                "useHierarchy": true,
-                "showSearch": false,
-                "searchQuery": ""
-              },
-              "icon": "lucide-tags",
-              "title": "Tags"
-            }
-          },
-          {
-            "id": "84b59ee99f800c87",
-            "type": "leaf",
-            "state": {
-              "type": "all-properties",
-              "state": {
-                "sortOrder": "frequency",
-                "showSearch": false,
-                "searchQuery": ""
-              },
-              "icon": "lucide-archive",
-              "title": "All properties"
-            }
-          },
-          {
-            "id": "b06806de45be1025",
-            "type": "leaf",
-            "state": {
-              "type": "outline",
-              "state": {
-                "file": "index.md",
-                "followCursor": false,
-                "showSearch": false,
-                "searchQuery": ""
-              },
-              "icon": "lucide-list",
-              "title": "Outline"
-            }
-          }
-        ],
-        "currentTab": 4
-      }
-    ],
+    "children": [],
     "direction": "horizontal",
     "width": 300,
     "collapsed": true
@@ -190,22 +120,23 @@
       "webpage-html-export:Export as HTML": false
     }
   },
-  "active": "3b46c68efdb8b3ad",
+  "active": "bf92d5dd19e72f5a",
   "lastOpenFiles": [
-    "Tools/UefiRebuilder.md",
-    "Tools/Stress Test.md",
-    "Tools/Storage.md",
-    "Tools/Malware Scans.md",
-    "Tools/Utilities.md",
-    "Tools/User Manager.md",
-    "index.md",
     "BIOS boot menu.md",
     "Drive Structure - DO NOT MODIFY.md",
-    "Features.md",
     "ISOs.md",
     "Tools/BitUnlocker.md",
-    "Tools/Tools.md",
+    "Tools/User Manager.md",
+    "Tools/Utilities.md",
+    "Tools/Malware Scans.md",
+    "Tools/Storage.md",
+    "Tools/Stress Test.md",
+    "Tools/UefiRebuilder.md",
     "Updating.md",
+    "Tools/Tools.md",
+    "index.md",
+    "Features.md",
+    "Tools/Winget Installer.md",
     "Welcome.md"
   ]
 }

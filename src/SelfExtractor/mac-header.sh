@@ -1,6 +1,6 @@
 #!/bin/bash
 # DC Tool Kit self-extractor (macOS). build.sh / build.ps1 append the toolkit zip below this script.
-# Double-click it in Finder, or run:  bash DC-Tool-Kit-mac.command [/Volumes/STICK] [--nolabel]
+# Double-click it in Finder, or run:  bash DC-Tool-Kit-mac.command [/Volumes/DRIVE] [--nolabel]
 # It removes an older toolkit there (keeping ISO/, programs/ and ver.log), extracts everything, then hides programs/, system/, ventoy/ and the icon files
 # (chflags hidden sets the FAT/exFAT hidden attribute, so Windows hides them too). When the target is a
 # mounted volume it also gets the toolkit icon and is renamed to label= from the packaged autorun.inf.
@@ -41,7 +41,7 @@ if [[ -z "$dest" ]]; then
         [[ -d "$v" && "$v" != "/Volumes/Macintosh HD"* && ! -L "$v" ]] && { default="$v"; break; }
     done
     dest=$(/usr/bin/osascript <<OSA 2>/dev/null
-POSIX path of (choose folder with prompt "Extract the DC Tool Kit to (pick the root of the Ventoy USB stick):" default location (POSIX file "$default"))
+POSIX path of (choose folder with prompt "Extract the DC Tool Kit to (pick the root of the Ventoy USB drive):" default location (POSIX file "$default"))
 OSA
 ) || { say "Cancelled."; exit 0; }
     /usr/bin/osascript -e "display dialog \"Extract the toolkit to $dest ?\" & return & return & \"An older toolkit there is removed first. Only the ISO and programs folders (and the update log) are kept.\" buttons {\"Cancel\", \"Extract\"} default button \"Extract\" with title \"$TITLE\"" >/dev/null 2>&1 \
@@ -130,7 +130,7 @@ if [[ -n "$mount_point" && "$mount_point" == "$dest" && "$dest" != "/" ]]; then
 fi
 
 say "Done. programs/, system/ and ventoy/ are hidden (Cmd+Shift+. shows them in Finder)."
-say "To download the ISOs and programs, run UpdateToolkit.app (Mac) or UpdateToolkit.exe (Windows) at the stick root."
+say "To download the ISOs and programs, run UpdateToolkit.app (Mac) or UpdateToolkit.exe (Windows) at the drive root."
 /usr/bin/osascript -e "display notification \"Extracted to $dest\" with title \"$TITLE\"" >/dev/null 2>&1
 [[ -n "${1:-}" ]] || /usr/bin/open "$dest"
 exit 0

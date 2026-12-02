@@ -2,7 +2,7 @@
   Unlock-And-Disable.ps1 - unlock a BitLocker volume with its recovery password, then decrypt it.
   Run as admin.
 
-  Workflow: on another machine, paste the 48-digit recovery password into key.txt in the stick's system folder (e.g. E:\system\key.txt;
+  Workflow: on another machine, paste the 48-digit recovery password into key.txt in the drive's system folder (e.g. E:\system\key.txt;
   on a Mac, Tools/BitLocker/BitLocker Key Entry.app writes it for you),
   then run this on the locked machine. key.txt is wiped when the script finishes, pass or fail.
   If key.txt is empty you are asked to type the password instead.
@@ -42,7 +42,7 @@ if ($SaveKey) {
     if (-not (Test-Path $dir)) { (New-Item $dir -ItemType Directory).Attributes += 'Hidden' }
     if (Test-Path $keyFile) { Set-ItemProperty $keyFile -Name IsReadOnly -Value $false }
     [IO.File]::WriteAllText($keyFile, "$k`r`n", [Text.Encoding]::ASCII)
-    if ((Get-Content $keyFile -Raw).Trim() -ne $k) { Write-Warning "key.txt reads back differently. Check the stick."; return }
+    if ((Get-Content $keyFile -Raw).Trim() -ne $k) { Write-Warning "key.txt reads back differently. Check the drive."; return }
     Write-Host "Saved $keyFile (ends in $($k.Substring($k.Length - 6)))." -ForegroundColor Green
     return
 }

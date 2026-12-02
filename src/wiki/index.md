@@ -21,6 +21,7 @@ aliases:
   - [[BitUnlocker]] - unlock and decrypt BitLocker drives
   - [[User Manager]] - local users, passwords and admin rights
   - [[UefiRebuilder]] - fix a broken EFI boot partition
+  - [[Winget Installer]] - install common programs on a new PC
   - [[Malware Scans]]
   - [[Storage]]
   - [[Stress Test]]

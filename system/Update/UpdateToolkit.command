@@ -1,6 +1,6 @@
 #!/bin/bash
-# UpdateToolkit (macOS, Terminal) - lives in system/Update on the stick. Double-click it in Finder.
-# UpdateToolkit.app at the stick root is the windowed version and uses this script to find Python.
+# UpdateToolkit (macOS, Terminal) - lives in system/Update on the drive. Double-click it in Finder.
+# UpdateToolkit.app at the drive root is the windowed version and uses this script to find Python.
 # Runs the same updaters as Windows (system/Update/update_isos.py and update_tools.py) and shares ver.log.
 #
 #   UpdateToolkit.command                  menu
@@ -11,10 +11,10 @@
 #
 # Python: uses python3 (3.8+) from Homebrew, python.org or the Xcode tools if present. Otherwise it
 # downloads a portable Python (python-build-standalone, ~25 MB, checksum-verified) into
-# ~/Library/Caches/DCToolKit once. It is not put on the stick: exFAT cannot hold its symlinks.
+# ~/Library/Caches/DCToolKit once. It is not put on the drive: exFAT cannot hold its symlinks.
 set -uo pipefail
 UPD="$(cd "$(dirname "$0")" && pwd)"
-ROOT="$(cd "$UPD/../.." && pwd)"                 # this script is in <stick>/system/Update
+ROOT="$(cd "$UPD/../.." && pwd)"                 # this script is in <drive>/system/Update
 PBS_TAG="20261124"
 PBS_PY="3.12.16"
 CACHE="$HOME/Library/Caches/DCToolKit"
