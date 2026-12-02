@@ -5,7 +5,7 @@
 // Python comes from system/Update/UpdateToolkit.command --print-python (installed python3, or a portable one it downloads
 // into ~/Library/Caches/DCToolKit).
 //
-//   open UpdateToolkit.app --args all|isos|tools [/check] [/force] [/root:/Volumes/STICK]
+//   open UpdateToolkit.app --args all|isos|tools [/check] [/force] [/root:/Volumes/DRIVE]
 //
 // Build: src/UpdateToolkitMac/build.sh (Xcode command line tools; writes UpdateToolkit.app at the repo root).
 import AppKit

@@ -283,7 +283,7 @@ def _run(cmd):
 
 
 def find_7z(root, latest):
-    """An extractor that understands NSIS installers: PATH, the stick's own 7z.exe, or a fetched 7zz (macOS)."""
+    """An extractor that understands NSIS installers: PATH, the drive's own 7z.exe, or a fetched 7zz (macOS)."""
     for n in ("7zz", "7z", "7zr"):
         p = shutil.which(n)
         if p:
@@ -470,7 +470,7 @@ def write_skipped(root):
 # ----------------------------------------------------------------------------
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Update the portable programs in programs\\ on the IT Toolkit stick.")
+    ap = argparse.ArgumentParser(description="Update the portable programs in programs\\ on the IT Toolkit drive.")
     ap.add_argument("only", nargs="*", help="entries to process (default: all). Keys: " +
                     ", ".join(e["key"] for e in CATALOG))
     ap.add_argument("--root", default=DEFAULT_ROOT, help="toolkit drive root (default: %(default)s)")

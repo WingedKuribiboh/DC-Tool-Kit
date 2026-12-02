@@ -314,7 +314,7 @@ class MainForm : Form
         Font = new Font("Segoe UI", 9f);
 
         Label lbl = new Label();
-        lbl.Text = "Extract the DC Tool Kit to (pick the root of the Ventoy USB stick):";
+        lbl.Text = "Extract the DC Tool Kit to (pick the root of the Ventoy USB drive):";
         lbl.Location = new Point(12, 12); lbl.AutoSize = true;
         Controls.Add(lbl);
 
@@ -348,7 +348,7 @@ class MainForm : Form
     {
         using (FolderBrowserDialog f = new FolderBrowserDialog())
         {
-            f.Description = "Select the USB stick (or folder) to extract the toolkit to.";
+            f.Description = "Select the USB drive (or folder) to extract the toolkit to.";
             if (Directory.Exists(txtTarget.Text)) f.SelectedPath = txtTarget.Text;
             if (f.ShowDialog(this) == DialogResult.OK) txtTarget.Text = f.SelectedPath;
         }

@@ -1,7 +1,7 @@
 # Builds the self-extracting toolkit packages (Windows):
 #   dist\DC-Tool-Kit-<version>-windows.exe     double-click on Windows
 #   dist\DC-Tool-Kit-<version>-mac.zip         unzip, then double-click the .command inside on a Mac
-# Both extract to the stick you pick, hide programs\, system\ and ventoy\, rename the drive and give it
+# Both extract to the drive you pick, hide programs\, system\ and ventoy\, rename the drive and give it
 # the toolkit icon (src\Icon\DCToolKit.ico for Windows, DCToolKit.icns for macOS).
 #
 # Usage: powershell -ExecutionPolicy Bypass -File build.ps1 [-Version X] [-Label NAME] [-NoCompile]
@@ -9,7 +9,7 @@
 #   -Label      drive name set by the installers (default DC-TOOLKIT; FAT32 max 11 chars, exFAT 15)
 #   -NoCompile  reuse the committed launchers and extractor stub instead of rebuilding them
 # Uses the csc.exe that ships with Windows (.NET Framework 4.x); no SDK needed. UpdateToolkit.exe is not in
-# the repo: it is always built from src\UpdateToolkit into dist\build, then packed at the stick root.
+# the repo: it is always built from src\UpdateToolkit into dist\build, then packed at the drive root.
 # UpdateToolkit.app (the Mac window) needs Swift on a Mac, so a Windows build packs without it; Mac users
 # then use system/Update/UpdateToolkit.command. Build on a Mac (build.sh) to include the app.
 param(

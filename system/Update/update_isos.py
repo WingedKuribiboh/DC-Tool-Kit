@@ -2,7 +2,7 @@
 """
 Update-Isos  --  module 1 of the IT Toolkit update utility.
 
-Downloads the newest release of every ISO on the Ventoy stick from the vendor's
+Downloads the newest release of every ISO on the Ventoy drive from the vendor's
 official site and saves it under the stable filename that ventoy\\ventoy.json
 expects, so aliases/tips/classes never need to change.
 
@@ -375,7 +375,7 @@ def update_entry(entry, root, state, force=False, dry=False):
 # ----------------------------------------------------------------------------
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Download the newest ISOs for the IT Toolkit Ventoy stick.")
+    ap = argparse.ArgumentParser(description="Download the newest ISOs for the IT Toolkit Ventoy drive.")
     ap.add_argument("only", nargs="*", help="entries to process (default: all). Keys: " +
                     ", ".join(e["key"] for e in CATALOG))
     ap.add_argument("--root", default=DEFAULT_ROOT, help="toolkit drive root (default: %(default)s)")

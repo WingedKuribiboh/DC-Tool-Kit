@@ -27,7 +27,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 #   ISO\...                 boot images          (update_isos.py)
 #   programs\...            portable programs    (update_tools.py; Tools\*.exe launchers point here)
 #   system\Update\          these scripts + ver.log
-# programs\ and system\ are hidden folders on the stick (set by the self-extracting package).
+# programs\ and system\ are hidden folders on the drive (set by the self-extracting package).
 PROGRAMS_DIR = "programs"
 SYSTEM_DIR = "system"
 
@@ -149,7 +149,7 @@ def parse_sums(text):
 
 
 # ----------------------------------------------------------------------------
-# State (what version each file on the stick is)
+# State (what version each file on the drive is)
 # ----------------------------------------------------------------------------
 
 def _read_log():

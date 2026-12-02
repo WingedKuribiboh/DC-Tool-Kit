@@ -11,7 +11,7 @@ __pycache__/
 # Boot images are too big for git; fetched by system/Update/Update-Isos.cmd
 ISO/**/*.iso
 
-# Over GitHub's 100 MB limit; added to the stick by hand
+# Over GitHub's 100 MB limit; added to the drive by hand
 programs/reflect_setup_x64.exe
 
 # Secrets and customer data
