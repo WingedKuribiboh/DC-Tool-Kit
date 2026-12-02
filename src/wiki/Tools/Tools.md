@@ -11,6 +11,7 @@
 | [[BitUnlocker]] | `Tools\BitLocker\` | Unlock a BitLocker drive with the recovery key and turn BitLocker off |
 | [[User Manager]] | `Tools\NetUserManager.exe` | Reset passwords, rename users, add/remove admin, create users |
 | [[UefiRebuilder]] | `Tools\UefiRebuilder.exe` | Rebuild a broken EFI boot partition so Windows boots again |
+| [[Winget Installer]] | `Tools\Winget Installer.exe` | Tick common programs (browsers, Zoom, VLC, Office, ...) and install them with winget |
 
 ## Third-party tool groups
 | Group | Folder | Used for |

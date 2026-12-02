@@ -3,7 +3,7 @@
 //
 // The app's logic is the bash script Contents/Resources/main.sh. macOS privacy controls (TCC,
 // "Removable Volumes") silently deny an app whose main executable is a script, so writing key.txt
-// to the USB stick fails with "Operation not permitted". A signed Mach-O main executable gets a
+// to the USB drive fails with "Operation not permitted". A signed Mach-O main executable gets a
 // proper TCC identity (and prompt); the bash it execs inherits that identity.
 #include <libgen.h>
 #include <limits.h>

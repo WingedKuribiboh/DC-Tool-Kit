@@ -1,14 +1,14 @@
 ﻿# IT Toolkit Drive
 
-Ventoy multiboot stick. Boot it for installers/rescue ISOs; open it in Windows for tools and scripts.
+Ventoy multiboot external USB drive (SSD/HDD). Boot it for installers/rescue ISOs; open it in Windows for tools and scripts.
 
 ## Building the installer packages
-The repo is packed into two self-extracting installers in `dist\`. Each one asks for the target (the Ventoy stick root), extracts the toolkit, hides `programs\`, `system\` and `ventoy\`, renames the drive (default `DC-TOOLKIT`) and gives it the toolkit icon.
+The repo is packed into two self-extracting installers in `dist\`. Each one asks for the target (the Ventoy drive root), extracts the toolkit, hides `programs\`, `system\` and `ventoy\`, renames the drive (default `DC-TOOLKIT`) and gives it the toolkit icon.
 
 | Package | Run it on | How |
 |---|---|---|
-| `DC-Tool-Kit-<version>-windows.exe` | Windows | Double-click, pick the stick, click Extract. Silent: `DC-Tool-Kit-<version>-windows.exe /target:E:\ /silent`. `/nolabel` skips the rename. |
-| `DC-Tool-Kit-<version>-mac.zip` | macOS | Double-click the zip to unzip it, then open `DC Tool Kit Installer.app` and pick the stick. From Terminal: `bash "DC Tool Kit Installer.app/Contents/Resources/main.sh" /Volumes/STICK` (add `--nolabel` to skip the rename). The app is only built on a Mac (`build.sh`); a package built on Windows holds `DC-Tool-Kit-<version>-mac.command` instead (zipped, because a bare `.command` loses its run permission when downloaded or copied through Windows). It is unsigned, so the first time macOS may block it: right-click > Open, or on macOS 15+ System Settings > Privacy & Security > Open Anyway. |
+| `DC-Tool-Kit-<version>-windows.exe` | Windows | Double-click, pick the drive, click Extract. Silent: `DC-Tool-Kit-<version>-windows.exe /target:E:\ /silent`. `/nolabel` skips the rename. |
+| `DC-Tool-Kit-<version>-mac.zip` | macOS | Double-click the zip to unzip it, then open `DC Tool Kit Installer.app` and pick the drive. From Terminal: `bash "DC Tool Kit Installer.app/Contents/Resources/main.sh" /Volumes/DRIVE` (add `--nolabel` to skip the rename). The app is only built on a Mac (`build.sh`); a package built on Windows holds `DC-Tool-Kit-<version>-mac.command` instead (zipped, because a bare `.command` loses its run permission when downloaded or copied through Windows). It is unsigned, so the first time macOS may block it: right-click > Open, or on macOS 15+ System Settings > Privacy & Security > Open Anyway. |
 
 Build on a Mac (or Linux):
 1. Install mono once for the C# compiler (`brew install mono`) and the Xcode command line tools for Swift (`xcode-select --install`).
@@ -26,25 +26,25 @@ Notes:
 - Installing over an older toolkit: both installers first delete the old version's files (`Tools`, `system`, `ventoy`, `src`, the updaters, `README.md`, drive icon files and anything else an older layout put at the root), so nothing stale is left. Only `ISO\` (with any downloaded ISOs) and `programs\` stay, plus `system\Update\ver.log`, which records the installed versions so nothing is downloaded again. A very old `src\Programs` folder is moved to `programs\`. Cleanup runs only when the target already contains a toolkit, never deletes files it does not recognise, and is skipped for a git checkout.
 - Icon: `src\Icon\` holds a placeholder (`DCToolKit.png` source, `DCToolKit.ico` for Windows, `DCToolKit.icns` for macOS). To replace it, overwrite all three with the same names; on a Mac you can make the `.icns` from a 1024x1024 PNG with `sips`/`iconutil`.
 - Drive name: set with `--label` / `-Label` (written to `autorun.inf`). FAT32 allows 11 characters, exFAT 15; longer names are cut. Ventoy finds its partitions by position, not by name, so renaming is safe. On Windows the rename may show a UAC prompt (it uses `label.exe`); if it is declined the drive keeps its name but `autorun.inf` still shows the label in Explorer.
-- The Mac installer deletes the `._*` files macOS writes on FAT/exFAT sticks (except `._.` at the root, which holds the volume-icon flag).
-- Hidden items: Windows sets the Hidden attribute; the Mac sets `chflags hidden`, which on a FAT/exFAT stick is the same Hidden attribute, so Windows hides them too. Show them with *View > Hidden items* (Windows) or Cmd+Shift+. (Finder).
+- The Mac installer deletes the `._*` files macOS writes on FAT/exFAT drives (except `._.` at the root, which holds the volume-icon flag).
+- Hidden items: Windows sets the Hidden attribute; the Mac sets `chflags hidden`, which on a FAT/exFAT drive is the same Hidden attribute, so Windows hides them too. Show them with *View > Hidden items* (Windows) or Cmd+Shift+. (Finder).
 - The packages are unsigned. Windows SmartScreen: *More info > Run anyway*. macOS: if the `.command` was downloaded, right-click > Open (or `xattr -d com.apple.quarantine <file>`); if it lost its execute bit, run it with `bash` as above.
 - `dist\` is git-ignored. The Windows package is about the size of `programs\` (Macrium alone is ~180 MB).
 
 ## Getting the programs and ISOs
 The ISOs and most portable programs are **not stored in this repo**. They are downloaded by the update tool:
 
-- Windows: run `UpdateToolkit.exe all` at the stick root (GUI), or the scripts directly: `system\Update\Update-Isos.cmd` for the ISOs and `system\Update\Update-Tools.cmd` for the programs.
-- macOS: double-click `UpdateToolkit.app` at the stick root - the same window as the Windows updater (Update All / ISOs / Tools, Cancel, check only, force re-download, progress bars, coloured log, Open ver.log, Change... drive). Args: `open UpdateToolkit.app --args all|isos|tools [/check] [/force] [/root:/Volumes/X]`. The first run may ask to allow access to removable volumes - click Allow.
-- macOS without a window: `system/Update/UpdateToolkit.command` (hidden folder) opens Terminal with a menu (update everything / ISOs / programs / check only), or takes the same arguments: `UpdateToolkit.command all|isos|tools [--list] [--force] [entry ...]`. It runs the same Python updaters and shares `ver.log`, so a stick can be updated from either OS. It keeps the Mac awake while downloading and removes the `._*` files macOS leaves on the stick.
-  - Python on the Mac: it uses `python3` (3.8+) from Homebrew, python.org or the Xcode command line tools. If none is installed it downloads a portable Python (python-build-standalone 3.12, ~25 MB, SHA-256 checked) into `~/Library/Caches/DCToolKit` once - not onto the stick, because exFAT cannot store its symlinks.
+- Windows: run `UpdateToolkit.exe all` at the drive root (GUI), or the scripts directly: `system\Update\Update-Isos.cmd` for the ISOs and `system\Update\Update-Tools.cmd` for the programs.
+- macOS: double-click `UpdateToolkit.app` at the drive root - the same window as the Windows updater (Update All / ISOs / Tools, Cancel, check only, force re-download, progress bars, coloured log, Open ver.log, Change... drive). Args: `open UpdateToolkit.app --args all|isos|tools [/check] [/force] [/root:/Volumes/X]`. The first run may ask to allow access to removable volumes - click Allow.
+- macOS without a window: `system/Update/UpdateToolkit.command` (hidden folder) opens Terminal with a menu (update everything / ISOs / programs / check only), or takes the same arguments: `UpdateToolkit.command all|isos|tools [--list] [--force] [entry ...]`. It runs the same Python updaters and shares `ver.log`, so a drive can be updated from either OS. It keeps the Mac awake while downloading and removes the `._*` files macOS leaves on the drive.
+  - Python on the Mac: it uses `python3` (3.8+) from Homebrew, python.org or the Xcode command line tools. If none is installed it downloads a portable Python (python-build-standalone 3.12, ~25 MB, SHA-256 checked) into `~/Library/Caches/DCToolKit` once - not onto the drive, because exFAT cannot store its symlinks.
   - NSIS installers (7-Zip) are unpacked with 7-Zip's own macOS `7zz`, fetched once into `system/Update/.bin`.
   - If the downloaded package's `.command` is blocked by Gatekeeper: right-click > Open.
-- Run it after extracting a package (or copying the repo) to the stick, before using the `Tools\` launchers (a launcher shows "Program not found" until its program is in `programs\`).
+- Run it after extracting a package (or copying the repo) to the drive, before using the `Tools\` launchers (a launcher shows "Program not found" until its program is in `programs\`).
 - Exceptions that the updater does not download: DDU, FurMark, JRT, MiniTool Partition Wizard and rkill are kept in the repo; Macrium Reflect (`programs\reflect_setup_x64.exe`, over GitHub's 100 MB limit and git-ignored) must be added by hand before building.
 
 ## Layout
-`programs\`, `system\`, `ventoy\` and the drive icon files are hidden on the stick.
+`programs\`, `system\`, `ventoy\` and the drive icon files are hidden on the drive.
 
 | Path | Contents |
 |---|---|
@@ -69,8 +69,8 @@ Each launcher `.exe` in `Tools\` is a small stub that starts a program in `progr
 
 | Folder | Contents |
 |---|---|
-| `Tools\` | **UefiRebuilder.exe** - rebuilds the EFI system partition / boot files (real tool, not a stub). **NetUserManager.exe** - GUI for `net user`: change a local user's password, rename them, add/remove admin rights, create users (real tool; asks for admin) |
-| `Tools\BitLocker` | **BitLocker Unlock.exe** - GUI to unlock with a recovery password and decrypt (real tool); the password can be typed in or read from `system\key.txt`, **Save key.txt** writes that file (works without admin) and **Clear key.txt** overwrites and deletes it. **BitLocker Key Entry.app** - macOS app that asks for the recovery password and writes `system/key.txt` to the stick |
+| `Tools\` | **UefiRebuilder.exe** - rebuilds the EFI system partition / boot files (real tool, not a stub). **Winget Installer.exe** - launcher for `system\Winget\Winget-Installer.cmd`: checkbox list of common programs (browsers, Zoom, VLC, Office, Google Earth Pro, Google Drive, Dropbox) installed with winget; also opens by itself at the first login after the Windows 11 unattended install; logs to `C:\ProgramData\DC-Toolkit\winget.log`. **NetUserManager.exe** - GUI for `net user`: change a local user's password, rename them, add/remove admin rights, create users (real tool; asks for admin) |
+| `Tools\BitLocker` | **BitLocker Unlock.exe** - GUI to unlock with a recovery password and decrypt (real tool); the password can be typed in or read from `system\key.txt`, **Save key.txt** writes that file (works without admin) and **Clear key.txt** overwrites and deletes it. **BitLocker Key Entry.app** - macOS app that asks for the recovery password and writes `system/key.txt` to the drive |
 | `Tools\Storage` | Hard Disk Sentinel, Macrium Reflect (installer), MiniTool Partition Wizard (installer), Rufus, Samsung Magician (installer), WinDirStat |
 | `Tools\Malware Scans` | Adlice Protect (RogueKiller), AdwCleaner, Autoruns, Junkware Removal Tool, Malwarebytes (installer), Revo Uninstaller, rkill |
 | `Tools\Stress Test` | FurMark, FurMark (GUI), Prime95 |
@@ -89,13 +89,13 @@ Each launcher `.exe` in `Tools\` is a small stub that starts a program in `progr
 - **BitLockerKeyEntry** - `launcher.c` + `build.sh` (Mac with Xcode command line tools): rebuilds the main executable of `Tools/BitLocker/BitLocker Key Entry.app` and ad-hoc signs it. The app's logic is `Contents/Resources/main.sh` inside the bundle.
 - **net-user-gui** - source for `Tools\NetUserManager.exe` (`NetUserManager.cs`, WinForms, .NET Framework 4.8). `build.sh`/`build.ps1` rebuild it into `Tools\` (unless `--no-compile`/`-NoCompile`); on its own run `src/net-user-gui/build.sh` (Mac, mono) or `src\net-user-gui\build.bat` (Windows).
 - **UefiRebuilder** - SDK-style project (`dotnet build -c Release src/UefiRebuilder`, works on Windows or Mac); copy the built exe to `Tools\UefiRebuilder.exe`.
-- **ITToolkit** (`ITToolkit\ITToolkit.exe`, `build.bat`) - DISM / SFC / CHKDSK repair, disk health, network diagnostics, UEFI/boot tools and system info. Not in the packages; copy it to the stick by hand if needed. Command line: `/target`, `/source` (e.g. `wim:E:\sources\install.wim:1`), `/scratch`, `/run:<id>[,<id>]`, `/log`, `/exit`, `/list`, `/help`.
+- **ITToolkit** (`ITToolkit\ITToolkit.exe`, `build.bat`) - DISM / SFC / CHKDSK repair, disk health, network diagnostics, UEFI/boot tools and system info. Not in the packages; copy it to the drive by hand if needed. Command line: `/target`, `/source` (e.g. `wim:E:\sources\install.wim:1`), `/scratch`, `/run:<id>[,<id>]`, `/log`, `/exit`, `/list`, `/help`.
 - **EFI-Breaker** - deliberately breaks UEFI boot on a test machine/VM to practise repairs. Dev/test only; not in the packages.
 
 `build.bat` files use the `csc.exe` that ships with Windows (.NET Framework 4.x, no SDK).
 
 ## Use
-- Boot: pick the stick in the BIOS/UEFI boot menu; ISOs are listed by folder.
+- Boot: pick the drive in the BIOS/UEFI boot menu; ISOs are listed by folder.
 - Adding an ISO: drop it in the right `ISO\` subfolder, then add an `alias` and `tip` entry for it in `ventoy\ventoy.json`.
 - Keep ISOs current: `system\Update\Update-Isos.cmd` (`--list` to only check, or name one entry, e.g. `ubuntu`). Covers Windows 11, Ubuntu, Fedora, Hiren's, ShredOS, Memtest86+, SystemRescue; keeps the filenames above. Uses an installed Python (3.8+) or the portable one in `system\Update\python`.
 - Keep portable programs current: `system\Update\Update-Tools.cmd` (same options). Updates 7-Zip, WinDirStat, Revo, HD Sentinel, Adlice, Malwarebytes, Notepad++, AdwCleaner, Sysinternals, Everything, PuTTY, Prime95, Rufus, Samsung Magician in place. DDU, FurMark, JRT, MiniTool, Macrium and rkill are not auto-updated.
@@ -106,12 +106,13 @@ Each launcher `.exe` in `Tools\` is a small stub that starts a program in `progr
   - skips the network requirement (`HideWirelessSetupInOOBE`, plus the `BypassNRO` registry key as a fallback, which recent builds may ignore);
   - skips the Microsoft account and local account screens and creates a local admin `User` with **no password**, which signs in automatically once; after that, press Enter at the login screen;
   - skips the region and keyboard layout screens by setting English (US): keyboard `0409:00000409`, locale `en-US`. For another layout, change `InputLocale` (and the locales) in both `International-Core` blocks, e.g. UK = `0809:00000809` / `en-GB`;
-  - skips the privacy screen (`ProtectYourPC` = 3).
+  - skips the privacy screen (`ProtectYourPC` = 3);
+  - at the first login (`FirstLogonCommands`) looks for `system\Winget\WingetInstaller.ps1` on any drive and opens the winget installer (tick programs, or a whole group, and install them in one go; list is `$Catalog` in the script). Keep the stick plugged in until the first login; it waits up to 5 minutes for winget to appear and needs internet. Run it any time with `system\Winget\Winget-Installer.cmd`.
 
   To change the account name, edit `<Name>` and `<Username>` in both `Shell-Setup` blocks. The file needs its `windowsPE` section: without it Setup does not copy the answer file into the installed system and nothing after the first reboot is applied. If it seems ignored: the ISO filenames must match `ventoy.json` exactly, boot in Ventoy's normal mode (not WIMBOOT/memdisk), pick the template (not "Boot without auto installation template") if Ventoy asks, and check that `C:\Windows\Panther\unattend.xml` exists on the installed machine.
 - Versions are tracked in `system\Update\ver.log` (`[ISO]`, `[Tools]`, `[Skipped]`).
-- BitLocker: on a Mac, plug in the stick and open `Tools/BitLocker/BitLocker Key Entry.app`. It asks for the 48-digit recovery password (dashes optional) and checks it, then writes it to `system/key.txt` on the stick and offers to eject it. On Windows, run `Tools\BitLocker\BitLocker Unlock.exe`, type the password and click **Save key.txt** (decline the admin prompt if you only want to save the key), or paste it into `system\key.txt` (e.g. `E:\system\key.txt`; `system` is hidden) by hand. You can also skip key.txt and type the password straight into BitLocker Unlock.exe on the locked machine. Then run `Tools\BitLocker\BitLocker Unlock.exe` on the locked machine. `system\key.txt` is overwritten and emptied right after the unlock attempt.
-  - The app is unsigned (ad-hoc). Run from the stick it opens normally; if it was downloaded (e.g. a GitHub zip) macOS blocks it - right-click > Open, or run `xattr -dr com.apple.quarantine "BitLocker Key Entry.app"`. The Mac package clears this flag for you.
+- BitLocker: on a Mac, plug in the drive and open `Tools/BitLocker/BitLocker Key Entry.app`. It asks for the 48-digit recovery password (dashes optional) and checks it, then writes it to `system/key.txt` on the drive and offers to eject it. On Windows, run `Tools\BitLocker\BitLocker Unlock.exe`, type the password and click **Save key.txt** (decline the admin prompt if you only want to save the key), or paste it into `system\key.txt` (e.g. `E:\system\key.txt`; `system` is hidden) by hand. You can also skip key.txt and type the password straight into BitLocker Unlock.exe on the locked machine. Then run `Tools\BitLocker\BitLocker Unlock.exe` on the locked machine. `system\key.txt` is overwritten and emptied right after the unlock attempt.
+  - The app is unsigned (ad-hoc). Run from the drive it opens normally; if it was downloaded (e.g. a GitHub zip) macOS blocks it - right-click > Open, or run `xattr -dr com.apple.quarantine "BitLocker Key Entry.app"`. The Mac package clears this flag for you.
 
 ## Rules
 - No customer data, passwords or BitLocker keys on this drive. If you must copy something off a customer machine, delete it afterward.
@@ -120,5 +121,5 @@ Each launcher `.exe` in `Tools\` is a small stub that starts a program in `progr
 
 ## Housekeeping
 - `.DS_Store`, `*.pdb`, `dist\` and FurMark's `_geexlab_log.txt` are git-ignored; delete them if they show up.
-- macOS leaves `._*` files and `.Spotlight-V100`, `.fseventsd`, `.Trashes` on the stick. Ventoy ignores `._*` (`VTOY_FILT_DOT_UNDERSCORE_FILE`); they are safe to delete.
+- macOS leaves `._*` files and `.Spotlight-V100`, `.fseventsd`, `.Trashes` on the drive. Ventoy ignores `._*` (`VTOY_FILT_DOT_UNDERSCORE_FILE`); they are safe to delete.
 - `src\UpdateToolkit\error.txt` is a stale log from a bad `/root` argument and can be deleted.

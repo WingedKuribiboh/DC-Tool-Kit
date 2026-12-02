@@ -18,6 +18,7 @@ Booting either Windows 11 ISO applies an answer file that skips most of the setu
 - Skips the "connect to a network" requirement.
 - Skips the Microsoft account screen and creates a local administrator account called **`User` with no password**. It signs in automatically the first time; after that, just press Enter at the login screen.
 - Sets English (US) region and keyboard, and skips the privacy questions.
+- At the first sign-in, opens the [[Winget Installer]] so you can tick the programs the client needs. Keep the drive plugged in until then, and have internet ready.
 
 > [!tip]
 > Set a password on the `User` account (or create the client's own account with [[User Manager]]) before handing the machine back, if the client wants one.
@@ -28,6 +29,7 @@ If the automatic setup does not happen: make sure you picked the auto-install te
 - [[BitUnlocker]] - unlock and decrypt BitLocker drives with a recovery key, including a Mac app to enter the key.
 - [[User Manager]] - local account passwords, admin rights, new users, all in a window.
 - [[UefiRebuilder]] - rebuild a broken EFI boot partition.
+- [[Winget Installer]] - checklist installer for common programs; also opens at the first sign-in after a Windows 11 install.
 
 ## Third-party tools
 About 25 portable tools for [[Malware Scans]], [[Storage]], [[Stress Test]] and [[Utilities]], plus the full Sysinternals Suite.

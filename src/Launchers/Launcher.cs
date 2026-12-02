@@ -1,6 +1,6 @@
 // Tools\ launcher stub. build.sh / build.bat compile one copy per line of launchers.txt,
 // replacing @TARGET@ with the program's path relative to the toolkit root (e.g. programs\Rufus\Rufus.exe).
-// The toolkit root is the first folder above this exe that contains programs\ (normally the stick root).
+// The toolkit root is the first folder above this exe that contains programs\ (normally the drive root).
 using System;
 using System.Diagnostics;
 using System.IO;

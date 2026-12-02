@@ -2,7 +2,7 @@
 # Builds the self-extracting toolkit packages (macOS / Linux):
 #   dist/DC-Tool-Kit-<version>-windows.exe     double-click on Windows
 #   dist/DC-Tool-Kit-<version>-mac.zip         unzip, then double-click "DC Tool Kit Installer.app" on a Mac
-# Both extract to the stick you pick, hide programs/, system/ and ventoy/, rename the drive and give it
+# Both extract to the drive you pick, hide programs/, system/ and ventoy/, rename the drive and give it
 # the toolkit icon (src/Icon/DCToolKit.ico for Windows, DCToolKit.icns for macOS).
 #
 # Usage: ./build.sh [--version X] [--label NAME] [--no-compile]
@@ -10,7 +10,7 @@
 #   --no-compile  reuse the committed launchers and extractor stub instead of rebuilding them
 # Needs mono's C# compiler (brew install mono) and, on a Mac, the Xcode command line tools (xcode-select
 # --install): UpdateToolkit.exe and UpdateToolkit.app are not in the repo. They are always built from
-# src/UpdateToolkit and src/UpdateToolkitMac into dist/build, then packed at the stick root.
+# src/UpdateToolkit and src/UpdateToolkitMac into dist/build, then packed at the drive root.
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$PWD"

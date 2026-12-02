@@ -1,6 +1,6 @@
 #!/bin/bash
 # BitLocker Key Entry (macOS) - asks for a 48-digit BitLocker recovery password and writes it to
-# system/key.txt on the toolkit stick this app runs from. "BitLocker Unlock.exe" (Windows)
+# system/key.txt on the toolkit drive this app runs from. "BitLocker Unlock.exe" (Windows)
 # reads key.txt on the locked machine and wipes it after the unlock step.
 #
 # Plain bash + osascript, run by the small compiled launcher in Contents/MacOS (see
@@ -9,7 +9,7 @@
 
 TITLE="BitLocker Key Entry"
 
-# Run from a temp copy so nothing on the stick stays open (lets us eject it at the end).
+# Run from a temp copy so nothing on the drive stays open (lets us eject it at the end).
 if [ -z "$BLKE_COPY" ]; then
     case "$0" in /*) self="$0" ;; *) self="$PWD/$0" ;; esac
     tmp=$(/usr/bin/mktemp -t blke) && /bin/cp "$self" "$tmp" && /bin/chmod 700 "$tmp" &&
@@ -56,7 +56,7 @@ choose_drive() {
         -e 'POSIX path of (choose folder with prompt "Select the toolkit USB drive:" default location (POSIX file "/Volumes"))' 2>/dev/null
 }
 
-# ---- find the stick ----
+# ---- find the drive ----
 
 # /Volumes/NAME/anything -> /Volumes/NAME
 vol_root() {
@@ -72,7 +72,7 @@ while [ -z "$root" ] || [ ! -d "$root" ]; do
     [ "$c" = "Select Drive" ] || exit 0
     picked=$(choose_drive) || exit 0
     root=$(vol_root "$picked")
-    [ -z "$root" ] && { msg stop "Pick a drive under /Volumes (the USB stick), not a folder on this Mac." "OK" >/dev/null || exit 0; }
+    [ -z "$root" ] && { msg stop "Pick a drive under /Volumes (the USB drive), not a folder on this Mac." "OK" >/dev/null || exit 0; }
 done
 volname="${root#/Volumes/}"
 sysdir="$root/system"
@@ -170,14 +170,14 @@ saved=$(/usr/bin/tr -d '\r\n' < "$keyfile" 2>/dev/null)
 tail6="${KEY: -6}"
 if [ "$saved" != "$KEY" ]; then
     KEY=""; saved=""
-    msg stop "key.txt was written but reads back differently. Check the stick and try again." "Quit" >/dev/null
+    msg stop "key.txt was written but reads back differently. Check the drive and try again." "Quit" >/dev/null
     exit 1
 fi
 KEY=""; saved=""
 
 choice=$(msg note "Saved system/key.txt to \"$volname\" (ends in $tail6).
 
-Plug the stick into the locked PC and run Tools/BitLocker/BitLocker Unlock.exe. It wipes key.txt after unlocking." "Done" "Eject Drive") || exit 0
+Plug the drive into the locked PC and run Tools/BitLocker/BitLocker Unlock.exe. It wipes key.txt after unlocking." "Done" "Eject Drive") || exit 0
 
 if [ "$choice" = "Eject Drive" ]; then
     if out=$(/usr/sbin/diskutil eject "$root" 2>&1); then

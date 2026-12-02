@@ -152,7 +152,7 @@ class MainForm : Form
 
     // ---------------------------------------------------------------- root
 
-    // The updater scripts live in <drive root>\system\Update (a hidden folder on the stick).
+    // The updater scripts live in <drive root>\system\Update (a hidden folder on the drive).
     static readonly string UpdSubDir = Path.Combine("system", "Update");
 
     static bool IsRoot(string dir)

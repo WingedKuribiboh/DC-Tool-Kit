@@ -30,7 +30,7 @@
     },
     "tagOptions": {
       "featureId": "tags",
-      "enabled": true,
+      "enabled": false,
       "unavailable": false,
       "alwaysEnabled": false,
       "hideSettingsButton": false,
@@ -99,7 +99,7 @@
     },
     "outlineOptions": {
       "featureId": "outline",
-      "enabled": true,
+      "enabled": false,
       "unavailable": false,
       "alwaysEnabled": false,
       "hideSettingsButton": false,
@@ -191,7 +191,7 @@
     },
     "linkPreviewOptions": {
       "featureId": "link-preview",
-      "enabled": true,
+      "enabled": false,
       "unavailable": false,
       "alwaysEnabled": false,
       "hideSettingsButton": true
@@ -206,7 +206,7 @@
     "inlineOther": true,
     "combineAsSingleFile": true,
     "offlineResources": false,
-    "themeName": "",
+    "themeName": "Default",
     "slugifyPaths": true,
     "flattenExportPaths": false,
     "fixLinks": true,
