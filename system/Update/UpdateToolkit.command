@@ -4,7 +4,7 @@
 # Runs the same updaters as Windows (system/Update/update_isos.py and update_tools.py) and shares ver.log.
 #
 #   UpdateToolkit.command                  menu
-#   UpdateToolkit.command all|isos|tools   start right away; extra options go to the updater:
+#   UpdateToolkit.command all|isos|tools|self   start right away; extra options go to the updater:
 #                                          --list (check only), --force, or entry names (e.g. ubuntu)
 #   UpdateToolkit.command --print-python   print the Python to use (fetching it if needed) and exit;
 #                                          used by UpdateToolkit.app, the windowed version
@@ -92,22 +92,37 @@ if [[ -z "$mode" ]]; then
     echo "  2) Update ISOs"
     echo "  3) Update programs"
     echo "  4) Check only - show what is out of date, download nothing"
+    echo "  5) Update the toolkit itself (latest GitHub release)"
     echo "  q) Quit"
     echo
-    read -r -p "Choose [1-4, q]: " choice
+    read -r -p "Choose [1-5, q]: " choice
     case "$choice" in
         1) mode=all ;; 2) mode=isos ;; 3) mode=tools ;;
         4) mode=all; set -- --list ;;
+        5) mode=self ;;
         *) exit 0 ;;
     esac
 fi
+
+# Updates the toolkit. The installer replaces this script, so it takes over with exec.
+update_self() {
+    local result installer
+    result="$(mktemp)"
+    "$PY" -I "$UPD/update_self.py" --root "$ROOT" --result "$result" "$@" || { rm -f "$result"; finish 1; }
+    installer="$(cat "$result")"; rm -f "$result"
+    [[ -n "$installer" ]] || finish 0
+    read -r -p "Install now? ISO, programs and ver.log are kept. [y/N]: " answer
+    [[ "$answer" == [yY]* ]] || finish 0
+    cd /tmp && exec /bin/bash "$installer" "$ROOT" --nolabel
+}
 
 rc=0
 case "$mode" in
     all)   run isos "$@" || rc=1; run tools "$@" || rc=1 ;;
     isos)  run isos "$@" || rc=1 ;;
     tools) run tools "$@" || rc=1 ;;
-    *) echo "Usage: $(basename "$0") [all|isos|tools] [--list] [--force] [entry ...]"; rc=2 ;;
+    self)  update_self "$@" ;;
+    *) echo "Usage: $(basename "$0") [all|isos|tools|self] [--list] [--force] [entry ...]"; rc=2 ;;
 esac
 echo; echo "Versions are logged in system/Update/ver.log (shared with the Windows updater)."
 finish $rc

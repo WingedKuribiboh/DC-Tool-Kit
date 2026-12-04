@@ -19,6 +19,7 @@ The updater only downloads what changed. It remembers installed versions in `sys
    - **Update All** - ISOs and programs (normal choice)
    - **ISOs** - only the boot ISOs
    - **Tools** - only the programs in `Tools\`
+   - **Update Toolkit** - a new version of the toolkit itself (see below)
 4. Optional tick boxes: **check only** (shows what is out of date, downloads nothing) and **force re-download** (downloads everything again, use if a file is broken).
 5. Watch the progress bars and log. Wait for it to say it has finished, then close it.
 6. Safely eject the drive.
@@ -46,6 +47,12 @@ These are kept as they are and only change when a new toolkit version is install
 | ~~Drive is full~~                                                           | ~~Use a bigger drive (64 GB or more is recommended). Do not delete toolkit files to make space.~~                                                                            |
 
 ## Installing a new toolkit version
+Open the updater and click **Update Toolkit**. It checks GitHub for the latest release and, if it is newer, downloads and verifies the installer. On Windows the installer then opens with your drive filled in: click **Extract**. On a Mac click **Install**; the updater reopens when it is done.
+
+> [!note] For the maintainer
+> Before building a release, set `system/Update/VERSION` to the release tag (for example `v1.3.0`).
+
+### By hand
 New versions come as an installer: `DC-Tool-Kit-<version>-windows.exe` (Windows) or `DC-Tool-Kit-<version>-mac.zip` (Mac).
 
 **Download the latest version:** [github.com/WingedKuribiboh/DC-Tool-Kit/releases/latest](https://github.com/WingedKuribiboh/DC-Tool-Kit/releases/latest) - under **Assets**, download the file for your system.

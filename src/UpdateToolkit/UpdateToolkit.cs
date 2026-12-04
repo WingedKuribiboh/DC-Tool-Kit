@@ -3,7 +3,7 @@
 // Targets .NET Framework 4.5+ / C# 5 so it builds with the csc.exe that ships with Windows.
 //
 //   UpdateToolkit.exe                 open the window
-//   UpdateToolkit.exe all|isos|tools  open and start that run immediately
+//   UpdateToolkit.exe all|isos|tools|self  open and start that run immediately
 //   add /check for "check only" (downloads nothing), /force to re-download, /root:X:\ to override the drive root
 using System;
 using System.Collections.Generic;
@@ -28,10 +28,11 @@ class MainForm : Form
 
     static readonly Mod Isos = new Mod("ISOs", "update_isos.py");
     static readonly Mod Tools = new Mod("Tools", "update_tools.py");
+    static readonly Mod Self = new Mod("Toolkit", "update_self.py");
 
     string root;
     string updDir;
-    Button btnAll, btnIso, btnTools, btnCancel, btnLog, btnRoot;
+    Button btnAll, btnIso, btnTools, btnSelf, btnCancel, btnLog, btnRoot;
     CheckBox chkCheck, chkForce;
     Label lblRoot, lblStatus, lblItem, lblSummary;
     ProgressBar pbItem, pbAll;
@@ -43,6 +44,7 @@ class MainForm : Form
     int modIndex, modCount;
     int entIndex = 1, entCount = 1;
     int totalOk, totalFail;
+    string installer;   // set by update_self.py (@@INSTALL)
     string modLabel = "";
 
     public MainForm(string[] args)
@@ -66,11 +68,12 @@ class MainForm : Form
         btnRoot = Btn("Change...", 650, 46, 94, 24, delegate { PickRoot(); });
         btnRoot.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
-        btnAll = Btn("Update All", 16, 80, 150, 36, delegate { Start(new Mod[] { Isos, Tools }); });
-        btnIso = Btn("Update ISOs", 176, 80, 150, 36, delegate { Start(new Mod[] { Isos }); });
-        btnTools = Btn("Update Tools", 336, 80, 150, 36, delegate { Start(new Mod[] { Tools }); });
+        btnAll = Btn("Update All", 16, 80, 120, 36, delegate { Start(new Mod[] { Isos, Tools }); });
+        btnIso = Btn("Update ISOs", 142, 80, 120, 36, delegate { Start(new Mod[] { Isos }); });
+        btnTools = Btn("Update Tools", 268, 80, 120, 36, delegate { Start(new Mod[] { Tools }); });
+        btnSelf = Btn("Update Toolkit", 394, 80, 130, 36, delegate { Start(new Mod[] { Self }); });
         btnAll.Font = new Font(Font, FontStyle.Bold);
-        btnCancel = Btn("Cancel", 496, 80, 100, 36, delegate { DoCancel(); });
+        btnCancel = Btn("Cancel", 530, 80, 90, 36, delegate { DoCancel(); });
         btnCancel.Enabled = false;
 
         chkCheck = new CheckBox(); chkCheck.Text = "Check only (download nothing)";
@@ -125,7 +128,7 @@ class MainForm : Form
             if (l == "/check" || l == "-check") chkCheck.Checked = true;
             else if (l == "/force" || l == "-force") chkForce.Checked = true;
             else if (l.StartsWith("/root:")) rootArg = a.Substring(6);
-            else if (l == "all" || l == "isos" || l == "tools") run = l;
+            else if (l == "all" || l == "isos" || l == "tools" || l == "self") run = l;
         }
         SetRoot(rootArg != null ? rootArg : FindRoot());
         if (root == null) AppendLog("Could not find the toolkit drive (system\\Update\\update_isos.py). Click \"Change...\" and pick the drive root.\n", Color.DarkRed);
@@ -136,6 +139,7 @@ class MainForm : Form
             {
                 if (run == "all") Start(new Mod[] { Isos, Tools });
                 else if (run == "isos") Start(new Mod[] { Isos });
+                else if (run == "self") Start(new Mod[] { Self });
                 else Start(new Mod[] { Tools });
             };
         }
@@ -228,7 +232,7 @@ class MainForm : Form
 
     void SetBusy(bool busy)
     {
-        btnAll.Enabled = btnIso.Enabled = btnTools.Enabled = btnRoot.Enabled = !busy;
+        btnAll.Enabled = btnIso.Enabled = btnTools.Enabled = btnSelf.Enabled = btnRoot.Enabled = !busy;
         chkCheck.Enabled = chkForce.Enabled = !busy;
         btnCancel.Enabled = busy;
     }
@@ -270,6 +274,7 @@ class MainForm : Form
         lblSummary.ForeColor = Color.Black;
         pbAll.Value = 0;
         totalOk = totalFail = 0;
+        installer = null;
         SetBusy(true);
         bool check = chkCheck.Checked, force = chkForce.Checked;
         worker = new Thread(delegate() { Work(mods, check, force); });
@@ -339,6 +344,25 @@ class MainForm : Form
             lblSummary.ForeColor = totalFail == 0 ? Color.DarkGreen : Color.DarkRed;
         }
         SetBusy(false);
+        if (!cancel && totalFail == 0 && installer != null) Install();
+    }
+
+    // Hands over to the downloaded installer and closes: it replaces UpdateToolkit.exe and system\, so
+    // neither may still be running. The installer asks before it changes anything.
+    void Install()
+    {
+        try
+        {
+            ProcessStartInfo psi = new ProcessStartInfo(installer, "/target:" + Quote(root) + " /nolabel");
+            psi.UseShellExecute = true;
+            psi.WorkingDirectory = Path.GetDirectoryName(installer);
+            Process.Start(psi);
+            Close();
+        }
+        catch (Exception ex)
+        {
+            AppendLog("ERROR: could not start the installer " + installer + ": " + ex.Message + "\n", Color.DarkRed);
+        }
     }
 
     void RunModule(string py, Mod mod, bool check, bool force)
@@ -422,6 +446,7 @@ class MainForm : Form
                 totalOk += ok; totalFail += fail;
                 SetOverall(1.0);
             }
+            else if (p[0] == "INSTALL" && p.Length >= 2) installer = p[1];
             return;
         }
 

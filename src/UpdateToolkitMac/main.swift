@@ -5,7 +5,7 @@
 // Python comes from system/Update/UpdateToolkit.command --print-python (installed python3, or a portable one it downloads
 // into ~/Library/Caches/DCToolKit).
 //
-//   open UpdateToolkit.app --args all|isos|tools [/check] [/force] [/root:/Volumes/DRIVE]
+//   open UpdateToolkit.app --args all|isos|tools|self [/check] [/force] [/root:/Volumes/DRIVE]
 //
 // Build: src/UpdateToolkitMac/build.sh (Xcode command line tools; writes UpdateToolkit.app at the repo root).
 import AppKit
@@ -13,6 +13,7 @@ import AppKit
 struct Mod { let label: String; let script: String }
 let Isos = Mod(label: "ISOs", script: "update_isos.py")
 let Tools = Mod(label: "Tools", script: "update_tools.py")
+let Toolkit = Mod(label: "Toolkit", script: "update_self.py")
 
 final class Controller: NSObject, NSWindowDelegate {
     let window: NSWindow
@@ -26,7 +27,7 @@ final class Controller: NSObject, NSWindowDelegate {
     let pbAll = NSProgressIndicator()
     let pbItem = NSProgressIndicator()
     let logView = NSTextView()
-    var btnAll: NSButton!, btnIso: NSButton!, btnTools: NSButton!, btnCancel: NSButton!, btnRoot: NSButton!
+    var btnAll: NSButton!, btnIso: NSButton!, btnTools: NSButton!, btnSelf: NSButton!, btnCancel: NSButton!, btnRoot: NSButton!
     let chkCheck = NSButton(checkboxWithTitle: "Check only (download nothing)", target: nil, action: nil)
     let chkForce = NSButton(checkboxWithTitle: "Force re-download", target: nil, action: nil)
 
@@ -36,6 +37,7 @@ final class Controller: NSObject, NSWindowDelegate {
     var activity: NSObjectProtocol?
     var modIndex = 0, modCount = 1, entIndex = 1, entCount = 1
     var totalOk = 0, totalFail = 0
+    var installer: String?   // set by update_self.py (@@INSTALL)
     var modLabel = ""
 
     override init() {
@@ -71,11 +73,12 @@ final class Controller: NSObject, NSWindowDelegate {
         btnAll.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
         btnIso = button("Update ISOs", #selector(updateIsos))
         btnTools = button("Update Tools", #selector(updateTools))
+        btnSelf = button("Update Toolkit", #selector(updateToolkit))
         btnCancel = button("Cancel", #selector(doCancel))
         btnCancel.isEnabled = false
-        for b in [btnAll!, btnIso!, btnTools!] { b.controlSize = .large; b.widthAnchor.constraint(equalToConstant: 140).isActive = true }
+        for b in [btnAll!, btnIso!, btnTools!, btnSelf!] { b.controlSize = .large; b.widthAnchor.constraint(equalToConstant: 120).isActive = true }
         btnCancel.controlSize = .large
-        let btnRow = NSStackView(views: [btnAll, btnIso, btnTools, btnCancel])
+        let btnRow = NSStackView(views: [btnAll, btnIso, btnTools, btnSelf, btnCancel])
 
         let chkRow = NSStackView(views: [chkCheck, chkForce])
         chkRow.spacing = 24
@@ -130,7 +133,7 @@ final class Controller: NSObject, NSWindowDelegate {
     }
 
     func setBusy(_ busy: Bool) {
-        for b in [btnAll!, btnIso!, btnTools!, btnRoot!, chkCheck, chkForce] { b.isEnabled = !busy }
+        for b in [btnAll!, btnIso!, btnTools!, btnSelf!, btnRoot!, chkCheck, chkForce] { b.isEnabled = !busy }
         btnCancel.isEnabled = busy
     }
 
@@ -209,6 +212,7 @@ final class Controller: NSObject, NSWindowDelegate {
     @objc func updateAll() { start([Isos, Tools]) }
     @objc func updateIsos() { start([Isos]) }
     @objc func updateTools() { start([Tools]) }
+    @objc func updateToolkit() { start([Toolkit]) }
     @objc func closeWindow() { window.performClose(nil) }
 
     func start(_ mods: [Mod]) {
@@ -219,6 +223,7 @@ final class Controller: NSObject, NSWindowDelegate {
         lblSummary.stringValue = ""; lblSummary.textColor = .labelColor
         pbAll.doubleValue = 0
         totalOk = 0; totalFail = 0
+        installer = nil
         setBusy(true)
         // Keep the Mac awake during long downloads (like caffeinate).
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
@@ -271,6 +276,28 @@ final class Controller: NSObject, NSWindowDelegate {
             lblSummary.textColor = totalFail == 0 ? .systemGreen : .systemRed
         }
         done()
+        if !cancel && totalFail == 0, let s = installer { install(s) }
+    }
+
+    // Asks, then quits and lets the downloaded installer replace the toolkit (this app included) and reopen
+    // the updater. A detached shell waits for this app to exit first. Paths are passed as arguments.
+    func install(_ script: String) {
+        guard let r = root else { return }
+        let a = NSAlert()
+        a.messageText = "Install the new toolkit version?"
+        a.informativeText = "The updater closes, the toolkit on \(r) is replaced (ISO, programs and ver.log are kept), then the updater reopens. Do not unplug the drive."
+        a.addButton(withTitle: "Install"); a.addButton(withTitle: "Not Now")
+        if a.runModal() != .alertFirstButtonReturn { appendLog("Not installed.\n"); return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/bash")
+        p.arguments = ["-c", """
+            while kill -0 "$1" 2>/dev/null; do sleep 0.5; done
+            if /bin/bash "$2" "$3" --nolabel; then /usr/bin/open "$3/UpdateToolkit.app"
+            else /usr/bin/osascript -e 'display alert "The toolkit update failed. Run the installer from the GitHub releases page."'; fi
+            """, "dctk-update", String(ProcessInfo.processInfo.processIdentifier), script, r]
+        p.currentDirectoryURL = URL(fileURLWithPath: NSTemporaryDirectory())
+        do { try p.run(); NSApp.terminate(nil) }
+        catch { appendLog("ERROR: could not start the installer: \(error.localizedDescription)\n", .systemRed) }
     }
 
     // macOS stores extended attributes as ._* files on FAT/exFAT, which Windows shows. ._. keeps the drive icon.
@@ -402,6 +429,8 @@ final class Controller: NSObject, NSWindowDelegate {
             } else if p[0] == "DONE" && p.count >= 3 {
                 totalOk += Int(p[1]) ?? 0; totalFail += Int(p[2]) ?? 0
                 setOverall(1.0)
+            } else if p[0] == "INSTALL" && p.count >= 2 {
+                installer = p[1]
             }
             return
         }
@@ -435,7 +464,7 @@ final class Controller: NSObject, NSWindowDelegate {
             if l == "/check" || l == "-check" || l == "--list" { chkCheck.state = .on }
             else if l == "/force" || l == "-force" || l == "--force" { chkForce.state = .on }
             else if l.hasPrefix("/root:") { rootArg = String(a.dropFirst(6)) }
-            else if ["all", "isos", "tools"].contains(l) { run = l }
+            else if ["all", "isos", "tools", "self"].contains(l) { run = l }
         }
         setRoot(rootArg ?? Controller.findRoot())
         if root == nil {
@@ -443,7 +472,7 @@ final class Controller: NSObject, NSWindowDelegate {
         }
         if let run = run, root != nil {
             DispatchQueue.main.async {
-                switch run { case "all": self.updateAll(); case "isos": self.updateIsos(); default: self.updateTools() }
+                switch run { case "all": self.updateAll(); case "isos": self.updateIsos(); case "self": self.updateToolkit(); default: self.updateTools() }
             }
         }
     }
