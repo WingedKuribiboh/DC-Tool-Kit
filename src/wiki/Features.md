@@ -27,6 +27,7 @@ If the automatic setup does not happen: make sure you picked the auto-install te
 
 ## Built-in toolkit tools
 - [[BitUnlocker]] - unlock and decrypt BitLocker drives with a recovery key, including a Mac app to enter the key.
+- [[Browser Health]] - check and clean up every browser on a Windows PC or Mac.
 - [[User Manager]] - local account passwords, admin rights, new users, all in a window.
 - [[UefiRebuilder]] - rebuild a broken EFI boot partition.
 - [[Winget Installer]] - checklist installer for common programs; also opens at the first sign-in after a Windows 11 install.

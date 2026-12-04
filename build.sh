@@ -42,18 +42,24 @@ csc -nologo -target:winexe -platform:anycpu -optimize+ -out:"$BUILD/UpdateToolki
     -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
     src/UpdateToolkit/UpdateToolkit.cs
 echo "Built dist/build/UpdateToolkit.exe (from src/UpdateToolkit/UpdateToolkit.cs)"
+src/BrowserHealth/build.sh "$BUILD/programs/BrowserHealth/Browser Health.exe" >/dev/null
+echo "Built Browser Health.exe (from src/BrowserHealth)"
 if xcrun --find swiftc >/dev/null 2>&1; then
+    src/BrowserHealthMac/build.sh "$BUILD/programs/BrowserHealth/Browser Health.app" >/dev/null
+    src/MacLaunchers/build.sh "$BUILD/Tools/Malware Scans/Browser Health.app" \
+        "programs/BrowserHealth/Browser Health.app" browser-health >/dev/null
+    echo "Built Browser Health.app (from src/BrowserHealthMac) and its Tools launcher"
     src/UpdateToolkitMac/build.sh "$BUILD/UpdateToolkit.app" | sed 's|^Built .*|Built dist/build/UpdateToolkit.app (from src/UpdateToolkitMac)|'
 elif [[ "$(uname)" == Darwin ]]; then
     echo "swiftc not found: install the Xcode command line tools (xcode-select --install)." >&2; exit 1
 else
-    echo "WARNING: not on a Mac - packing without UpdateToolkit.app (Mac users get system/Update/UpdateToolkit.command)." >&2
+    echo "WARNING: not on a Mac - packing without UpdateToolkit.app (Mac users get system/Update/UpdateToolkit.command) and Browser Health.app." >&2
 fi
 if [[ $COMPILE -eq 1 ]]; then
     src/Launchers/build.sh
     src/net-user-gui/build.sh
     if [[ "$(uname)" == Darwin ]]; then
-        src/BitLockerKeyEntry/build.sh >/dev/null && echo "Built Tools/BitLocker/BitLocker Key Entry.app (from src/BitLockerKeyEntry)"
+        src/BitLockerKeyEntry/build.sh >/dev/null && echo "Built BitLocker Key Entry.app in programs/ and its Tools launcher"
     fi
     csc -nologo -target:winexe -platform:anycpu -optimize+ -out:"$SFX/SelfExtractor.exe" \
         -win32manifest:"$SFX/app.manifest" -win32icon:src/Icon/DCToolKit.ico \
@@ -64,7 +70,8 @@ fi
 # mono's compiler can bind to string overloads that exist in mono/.NET Core but not in .NET Framework
 # (e.g. Split(char), Trim(char)); on Windows they crash with MissingMethodException. Use char[] instead.
 if command -v monodis >/dev/null; then
-    bad=$(for f in "$BUILD/UpdateToolkit.exe" "$SFX/SelfExtractor.exe" Tools/*.exe Tools/*/*.exe; do
+    bad=$(for f in "$BUILD/UpdateToolkit.exe" "$BUILD/programs/BrowserHealth/Browser Health.exe" "$SFX/SelfExtractor.exe" Tools/*.exe Tools/*/*.exe \
+              programs/BitLocker/*.exe programs/NetUserManager/*.exe; do
               monodis "$f" 2>/dev/null | grep -E -o 'string::(Split|Trim|TrimStart|TrimEnd|Contains|StartsWith|EndsWith|Join)\(char[,)][^)]*\)' | sed "s|^|$f: |" || true
           done | sort -u)
     [[ -z "$bad" ]] || { echo "Uses APIs missing from .NET Framework (pass a char[] instead):" >&2; echo "$bad" >&2; exit 1; }
@@ -73,7 +80,8 @@ fi
 
 # Mac apps must have intact executables and signatures, or macOS refuses to open them.
 if [[ "$(uname)" == Darwin ]]; then
-    for app in "Tools/BitLocker/BitLocker Key Entry.app" "$BUILD/UpdateToolkit.app"; do
+    for app in "Tools/BitLocker/BitLocker Key Entry.app" "programs/BitLocker/BitLocker Key Entry.app" "$BUILD/UpdateToolkit.app" \
+               "$BUILD/programs/BrowserHealth/Browser Health.app" "$BUILD/Tools/Malware Scans/Browser Health.app"; do
         [[ -d "$app" ]] || continue
         /usr/bin/codesign --verify --strict "$app" 2>/dev/null \
             || { echo "$app is damaged or unsigned (codesign --verify failed). Rebuild it on a Mac." >&2; exit 1; }
@@ -111,6 +119,9 @@ printf '[autorun]\r\nicon=DCToolKit.ico\r\nlabel=%s\r\n' "$LABEL" > "$droot/auto
 (cd "$droot" && zip -q -9 "$payload" autorun.inf DCToolKit.ico .VolumeIcon.icns)
 # Built above, never taken from the repo.
 (cd "$BUILD" && zip -q -9 "$payload" UpdateToolkit.exe)
+ours=(programs/BrowserHealth)
+[[ -d "$BUILD/Tools" ]] && ours+=(Tools)   # the Mac launcher; only after a Mac build
+(cd "$BUILD" && zip -r -q -9 -y "$payload" "${ours[@]}" -x '*/._*' '*.DS_Store')
 if [[ -d "$BUILD/UpdateToolkit.app" ]]; then
     (cd "$BUILD" && zip -r -q -9 -y "$payload" UpdateToolkit.app -x '*/._*' '*.DS_Store')
 fi

@@ -3,12 +3,13 @@
 ~~Everything in the `Tools\` folder on the drive. Plug the drive into a working Windows PC (or a client machine) and run what you need from there.~~
 
 > [!warning] Launchers need the hidden `programs\` folder
-> Most items in `Tools\` are small **launchers**. They start the real program from the hidden `programs\` folder by an exact path. If a launcher says **"Program not found"**, the program has not been downloaded yet. Run the updater (see [[Updating]]). Do not move or rename anything. See [[Drive Structure - DO NOT MODIFY]].
+> Everything in `Tools\` is a small **launcher**. They start the real program from the hidden `programs\` folder by an exact path. If a launcher says **"Program not found"**, the program has not been downloaded yet. Run the updater (see [[Updating]]). Do not move or rename anything. See [[Drive Structure - DO NOT MODIFY]].
 
 ## Toolkit tools (made for this drive)
 | Tool | Where | What it does |
 |---|---|---|
 | [[BitUnlocker]] | `Tools\BitLocker\` | Unlock a BitLocker drive with the recovery key and turn BitLocker off |
+| [[Browser Health]] | `Tools\Malware Scans\` | Check and clean browser extensions, search engines, notification permissions and new tab pages (Windows and Mac) |
 | [[User Manager]] | `Tools\NetUserManager.exe` | Reset passwords, rename users, add/remove admin, create users |
 | [[UefiRebuilder]] | `Tools\UefiRebuilder.exe` | Rebuild a broken EFI boot partition so Windows boots again |
 | [[Winget Installer]] | `Tools\Winget Installer.exe` | Tick common programs (browsers, Zoom, VLC, Office, ...) and install them with winget |

@@ -19,7 +19,7 @@ Build on Windows:
 
 Both scripts do the same steps and both produce both packages:
 1. Compile `UpdateToolkit.exe` (from `src\UpdateToolkit`) and, on a Mac, `UpdateToolkit.app` (from `src\UpdateToolkitMac`) into `dist\build\` - always; neither is stored in the repo. Unless `--no-compile`/`-NoCompile`, also rebuild the `Tools\` launchers from `src\Launchers\launchers.txt` and the Windows extractor stub `src\SelfExtractor\SelfExtractor.exe`.
-2. Zip everything listed in `src\SelfExtractor\payload.txt` (`README.md`, `ISO`, `Tools`, `programs`, `system`, `ventoy`). ISOs, `.DS_Store`/`._*` files, `__pycache__`, `*.pdb`, logs and `key.txt` are left out; the empty `ISO\` folders are kept. The build also adds the drive-root files: `autorun.inf` (drive name + icon on Windows), `DCToolKit.ico` and `.VolumeIcon.icns` (drive icon on a Mac), plus the freshly built `UpdateToolkit.exe` and `UpdateToolkit.app`. `UpdateToolkit.exe` and the Windows installer get the same icon.
+2. Zip everything listed in `src\SelfExtractor\payload.txt` (`README.md`, `ISO`, `Tools`, `programs`, `system`, `ventoy`). ISOs, `.DS_Store`/`._*` files, `__pycache__`, `*.pdb`, logs and `key.txt` are left out; the empty `ISO\` folders are kept. The build also adds the drive-root files: `autorun.inf` (drive name + icon on Windows), `DCToolKit.ico` and `.VolumeIcon.icns` (drive icon on a Mac), plus the freshly built `UpdateToolkit.exe`, `UpdateToolkit.app` and Browser Health (into `Tools\Malware Scans\`). `UpdateToolkit.exe` and the Windows installer get the same icon.
 3. Windows package = `SelfExtractor.exe` + zip + a 16-byte trailer (zip offset + `DCTKSFX1`). Mac package = `src\SelfExtractor\mac-header.sh` + zip.
 
 Notes:
@@ -54,7 +54,7 @@ The ISOs and most portable programs are **not stored in this repo**. They are do
 | `ISO\2-Linux Install` | `ubuntu.iso`, `Fedora.iso` (live/install) |
 | `ISO\3-Repair` | Hiren's BootCD PE (`HBCD_PE_x64.iso`), Memtest86+, SystemRescue, ShredOS (secure wipe - destructive) |
 | `Tools\` | Click-to-run launchers and tools (see below) |
-| `programs\` (hidden) | The actual portable programs the launchers point to |
+| `programs\` (hidden) | The actual programs the launchers point to: the downloaded portable programs and the toolkit's own tools (`BitLocker\`, `BrowserHealth\`, `NetUserManager\`, `UefiRebuilder\`, `Winget\`) |
 | `system\` (hidden) | `Update\` (ISO / tool updater scripts, `UpdateToolkit.command` for the Mac Terminal, portable Python, `ver.log`) and `LauncherMaker_v2.exe` |
 | `ventoy\ventoy.json` (hidden) | Boot menu names, tooltips, theme (`ventoy\theme\bsol`), and the auto-install template for the Windows 11 ISOs |
 | `ventoy\script\autounattend.xml` (hidden) | Windows 11 answer file (see *Windows 11 unattended setup* below) |
@@ -65,14 +65,14 @@ The ISOs and most portable programs are **not stored in this repo**. They are do
 | `build.sh`, `build.ps1`, `build.bat` (repo only) | Package builders (see above) |
 
 ### Tools
-Each launcher `.exe` in `Tools\` is a small stub that starts a program in `programs\` at a fixed path (it finds the toolkit root by walking up to the folder that contains `programs\`), so keep that layout intact.
+Everything in `Tools\` is a launcher; the programs themselves, including the toolkit's own tools, are in `programs\`. Each launcher `.exe` is a small stub that starts a program in `programs\` at a fixed path (it finds the toolkit root by walking up to the folder that contains `programs\`), so keep that layout intact. The `.app` launchers do the same for the Mac apps (`src\MacLaunchers`).
 
 | Folder | Contents |
 |---|---|
-| `Tools\` | **UefiRebuilder.exe** - rebuilds the EFI system partition / boot files (real tool, not a stub). **Winget Installer.exe** - launcher for `system\Winget\Winget-Installer.cmd`: checkbox list of common programs (browsers, Zoom, VLC, Office, Google Earth Pro, Google Drive, Dropbox) installed with winget; also opens by itself at the first login after the Windows 11 unattended install; logs to `C:\ProgramData\DC-Toolkit\winget.log`. **NetUserManager.exe** - GUI for `net user`: change a local user's password, rename them, add/remove admin rights, create users (real tool; asks for admin) |
-| `Tools\BitLocker` | **BitLocker Unlock.exe** - GUI to unlock with a recovery password and decrypt (real tool); the password can be typed in or read from `system\key.txt`, **Save key.txt** writes that file (works without admin) and **Clear key.txt** overwrites and deletes it. **BitLocker Key Entry.app** - macOS app that asks for the recovery password and writes `system/key.txt` to the drive |
+| `Tools\` | **UefiRebuilder.exe** - rebuilds the EFI system partition / boot files. **Winget Installer.exe** - starts `programs\Winget\Winget-Installer.cmd`: checkbox list of common programs (browsers, Zoom, VLC, Office, Google Earth Pro, Google Drive, Dropbox) installed with winget; also opens by itself at the first login after the Windows 11 unattended install; logs to `C:\ProgramData\DC-Toolkit\winget.log`. **NetUserManager.exe** - GUI for `net user`: change a local user's password, rename them, add/remove admin rights, create users (asks for admin) |
+| `Tools\BitLocker` | **BitLocker Unlock.exe** - GUI to unlock with a recovery password and decrypt ; the password can be typed in or read from `system\key.txt`, **Save key.txt** writes that file (works without admin) and **Clear key.txt** overwrites and deletes it. **BitLocker Key Entry.app** - macOS app that asks for the recovery password and writes `system/key.txt` to the drive |
 | `Tools\Storage` | Hard Disk Sentinel, Macrium Reflect (installer), MiniTool Partition Wizard (installer), Rufus, Samsung Magician (installer), WinDirStat |
-| `Tools\Malware Scans` | Adlice Protect (RogueKiller), AdwCleaner, Autoruns, Junkware Removal Tool, Malwarebytes (installer), Revo Uninstaller, rkill |
+| `Tools\Malware Scans` | Adlice Protect (RogueKiller), AdwCleaner, Autoruns, Junkware Removal Tool, Malwarebytes (installer), Revo Uninstaller, rkill; **Browser Health.exe** (Windows) and **Browser Health.app** (macOS), which check every detected browser for extensions, search engines, notification permissions and replaced new tab / home / startup pages, and clean them up (the programs are built into the packages; see *Browser Health* under *Use*) |
 | `Tools\Stress Test` | FurMark, FurMark (GUI), Prime95 |
 | `Tools\Utilities` | 7-Zip File Manager, Display Driver Uninstaller (run in Safe Mode), Everything, Notepad++, PuTTY |
 
@@ -80,15 +80,17 @@ Each launcher `.exe` in `Tools\` is a small stub that starts a program in `progr
 
 ## Source (`src\`)
 - **Launchers** - `Launcher.cs` + `launchers.txt` (launcher name | target under `programs\` | icon in `src\Icons\`, blank for the toolkit icon). To add or change a launcher, edit `launchers.txt` and run `src/Launchers/build.sh` (Mac, mono) or `src\Launchers\build.bat` (Windows); `build.sh`/`build.ps1` also do this. Replaces `system\LauncherMaker_v2.exe`, which is kept for reference.
+- **BrowserHealth** (Windows, C# WinForms) and **BrowserHealthMac** (Swift/AppKit) - source for Browser Health. `Core.cs` and `Core.swift` hold the same scan and clean-up logic, so change both. Neither build is committed: `build.sh`/`build.ps1` pack them into `programs\BrowserHealth\` (the `.app` and its `Tools\Malware Scans\Browser Health.app` launcher only on a Mac). Test copies: `src/BrowserHealth/build.sh` or `build.bat`, and `src/BrowserHealthMac/build.sh`. `/home:DIR` (Mac: `--home DIR`) points the tool at a copied or test user folder.
 - **UpdateToolkitMac** - `main.swift` + `Info.plist` for `UpdateToolkit.app` (Swift/AppKit, no Xcode project). Not committed as an app: the top-level `build.sh` builds it into every package. `src/UpdateToolkitMac/build.sh [out.app]` (Xcode command line tools) builds a universal, ad-hoc signed test copy, by default in `dist/build/`.
 - **SelfExtractor** - Windows extractor stub (`SelfExtractor.cs`), Mac extractor header (`mac-header.sh`) and the package list (`payload.txt`).
 - **Icons** - one `.ico` per launcher, named in the third column of `Launchers\launchers.txt` and compiled into the launcher `.exe`.
 - **Icon** - placeholder toolkit icon (`DCToolKit.png`, `.ico`, `.icns`) used for the drive, `UpdateToolkit.exe` and the Windows installer.
 - **UpdateToolkit** (`UpdateToolkit.cs`; not committed as an exe - `build.sh`/`build.ps1` compile it into every package, and `build.bat` here builds a git-ignored test copy next to the source) - GUI with progress bars for the two updaters in `system\Update`. Args: `all|isos|tools` to start immediately, `/check` (download nothing), `/force`, `/root:X:\`.
-- **BitLockerTool** - source for `Tools\BitLocker\BitLocker Unlock.exe` (its `build.bat` writes there) and the script version `Unlock-And-Disable.ps1`.
-- **BitLockerKeyEntry** - `launcher.c` + `build.sh` (Mac with Xcode command line tools): rebuilds the main executable of `Tools/BitLocker/BitLocker Key Entry.app` and ad-hoc signs it. The app's logic is `Contents/Resources/main.sh` inside the bundle.
-- **net-user-gui** - source for `Tools\NetUserManager.exe` (`NetUserManager.cs`, WinForms, .NET Framework 4.8). `build.sh`/`build.ps1` rebuild it into `Tools\` (unless `--no-compile`/`-NoCompile`); on its own run `src/net-user-gui/build.sh` (Mac, mono) or `src\net-user-gui\build.bat` (Windows).
-- **UefiRebuilder** - SDK-style project (`dotnet build -c Release src/UefiRebuilder`, works on Windows or Mac); copy the built exe to `Tools\UefiRebuilder.exe`.
+- **BitLockerTool** - source for `programs\BitLocker\BitLocker Unlock.exe` (its `build.bat` writes there) and the script version `Unlock-And-Disable.ps1`.
+- **BitLockerKeyEntry** - `launcher.c` + `build.sh` (Mac with Xcode command line tools): rebuilds the main executable of `programs/BitLocker/BitLocker Key Entry.app`, ad-hoc signs it and rebuilds its `Tools/BitLocker` launcher. The app's logic is `Contents/Resources/main.sh` inside the bundle in `programs/`.
+- **MacLaunchers** - `build.sh` + `main.sh` template for the `.app` launchers in `Tools\` that open apps in `programs\`.
+- **net-user-gui** - source for `programs\NetUserManager\NetUserManager.exe` (`NetUserManager.cs`, WinForms, .NET Framework 4.8). `build.sh`/`build.ps1` rebuild it there (unless `--no-compile`/`-NoCompile`); on its own run `src/net-user-gui/build.sh` (Mac, mono) or `src\net-user-gui\build.bat` (Windows).
+- **UefiRebuilder** - SDK-style project (`dotnet build -c Release src/UefiRebuilder`, works on Windows or Mac); copy the built exe to `programs\UefiRebuilder\UefiRebuilder.exe`.
 - **ITToolkit** (`ITToolkit\ITToolkit.exe`, `build.bat`) - DISM / SFC / CHKDSK repair, disk health, network diagnostics, UEFI/boot tools and system info. Not in the packages; copy it to the drive by hand if needed. Command line: `/target`, `/source` (e.g. `wim:E:\sources\install.wim:1`), `/scratch`, `/run:<id>[,<id>]`, `/log`, `/exit`, `/list`, `/help`.
 - **EFI-Breaker** - deliberately breaks UEFI boot on a test machine/VM to practise repairs. Dev/test only; not in the packages.
 
@@ -107,12 +109,35 @@ Each launcher `.exe` in `Tools\` is a small stub that starts a program in `progr
   - skips the Microsoft account and local account screens and creates a local admin `User` with **no password**, which signs in automatically once; after that, press Enter at the login screen;
   - skips the region and keyboard layout screens by setting English (US): keyboard `0409:00000409`, locale `en-US`. For another layout, change `InputLocale` (and the locales) in both `International-Core` blocks, e.g. UK = `0809:00000809` / `en-GB`;
   - skips the privacy screen (`ProtectYourPC` = 3);
-  - at the first login (`FirstLogonCommands`) looks for `system\Winget\WingetInstaller.ps1` on any drive and opens the winget installer (tick programs, or a whole group, and install them in one go; list is `$Catalog` in the script). Keep the stick plugged in until the first login; it waits up to 5 minutes for winget to appear and needs internet. Run it any time with `system\Winget\Winget-Installer.cmd`.
+  - at the first login (`FirstLogonCommands`) looks for `programs\Winget\WingetInstaller.ps1` on any drive and opens the winget installer (tick programs, or a whole group, and install them in one go; list is `$Catalog` in the script). Keep the stick plugged in until the first login; it waits up to 5 minutes for winget to appear and needs internet. Run it any time with `programs\Winget\Winget-Installer.cmd`.
 
   To change the account name, edit `<Name>` and `<Username>` in both `Shell-Setup` blocks. The file needs its `windowsPE` section: without it Setup does not copy the answer file into the installed system and nothing after the first reboot is applied. If it seems ignored: the ISO filenames must match `ventoy.json` exactly, boot in Ventoy's normal mode (not WIMBOOT/memdisk), pick the template (not "Boot without auto installation template") if Ventoy asks, and check that `C:\Windows\Panther\unattend.xml` exists on the installed machine.
 - Versions are tracked in `system\Update\ver.log` (`[ISO]`, `[Tools]`, `[Skipped]`).
 - BitLocker: on a Mac, plug in the drive and open `Tools/BitLocker/BitLocker Key Entry.app`. It asks for the 48-digit recovery password (dashes optional) and checks it, then writes it to `system/key.txt` on the drive and offers to eject it. On Windows, run `Tools\BitLocker\BitLocker Unlock.exe`, type the password and click **Save key.txt** (decline the admin prompt if you only want to save the key), or paste it into `system\key.txt` (e.g. `E:\system\key.txt`; `system` is hidden) by hand. You can also skip key.txt and type the password straight into BitLocker Unlock.exe on the locked machine. Then run `Tools\BitLocker\BitLocker Unlock.exe` on the locked machine. `system\key.txt` is overwritten and emptied right after the unlock attempt.
   - The app is unsigned (ad-hoc). Run from the drive it opens normally; if it was downloaded (e.g. a GitHub zip) macOS blocks it - right-click > Open, or run `xattr -dr com.apple.quarantine "BitLocker Key Entry.app"`. The Mac package clears this flag for you.
+
+## Browser Health
+Open `Tools\Malware Scans\Browser Health.exe` (Windows) or `Tools\Malware Scans\Browser Health.app` (Mac) on the machine being checked, signed in as the affected user - it only sees that user's browsers.
+
+| Browsers | Windows | macOS |
+|---|---|---|
+| Chrome, Chrome Beta, Edge, Brave, Vivaldi, Chromium, Opera, Opera GX (every profile) | yes | yes |
+| Arc | no | yes |
+| Firefox (every profile) | yes | yes |
+| Safari | - | yes (needs Full Disk Access) |
+
+| Tab | Shows | Actions |
+|---|---|---|
+| Extensions | name, ID, version, enabled/disabled, whether a policy or another program installed it | **Delete selected** |
+| Search Engines | all engines; the current default is bold and marked `DEFAULT` | **Delete selected**, **Reset default to built-in**, **Choose another in browser** |
+| Notifications | sites allowed to send notifications | **Block selected** |
+| New Tab & Start Pages | extensions replacing the new tab page, custom home and startup pages | **Remove selected** |
+
+- The browser must be closed to make changes; the tool offers to close it. **Rescan** after reopening the browser to check nothing came back (sync, policies and bundled software can restore items).
+- The tool cannot set a specific default search engine itself: browsers tamper-protect that setting. Reset it to the built-in one, or pick another on the browser's settings page.
+- Safari: search engines cannot be deleted; deleting a Safari extension moves the app that contains it to the Trash.
+- Every changed or deleted file is first copied to the machine itself (never to the drive): `%LOCALAPPDATA%\DC-Toolkit\BrowserHealthBackup` or `~/Library/Application Support/DCToolKit/BrowserHealthBackup` (**Open backups**). Backups contain browser data; delete them once the job is done.
+- Report only (changes nothing): `"Browser Health.exe" /scan /out:report.txt`, or on a Mac `"Browser Health.app/Contents/MacOS/BrowserHealth" --scan`. A saved report lists the client's sites and extensions, so do not keep it on the drive.
 
 ## Rules
 - No customer data, passwords or BitLocker keys on this drive. If you must copy something off a customer machine, delete it afterward.

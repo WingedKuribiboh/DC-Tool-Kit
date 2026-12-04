@@ -4,18 +4,29 @@
 <dict>
 	<key>files</key>
 	<dict>
+		<key>Resources/AppIcon.icns</key>
+		<data>
+		p7YSGJvcw2uOgY1wNJVc8wXY0mw=
+		</data>
 		<key>Resources/main.sh</key>
 		<data>
-		TGMOkab6QN61+RQPjXjQJqwBg2g=
+		Gxas8pKDLsp8uqyTWHcpt7gSQ2I=
 		</data>
 	</dict>
 	<key>files2</key>
 	<dict>
+		<key>Resources/AppIcon.icns</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			m69WSZEaoYAQboh20WfVP8Mj14dlrpswtRnplndszaA=
+			</data>
+		</dict>
 		<key>Resources/main.sh</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			nfP8eaapbceDiQ1CWMSF6htZNEZG07h59dxqSUonoEQ=
+			Yod1nsuA/I7RLxwHK8scPiSVhTuYc7JiNQrYOJwuNMs=
 			</data>
 		</dict>
 	</dict>

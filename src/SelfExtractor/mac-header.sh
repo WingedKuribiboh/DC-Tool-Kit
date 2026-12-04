@@ -83,12 +83,14 @@ say "Extracting the DC Tool Kit to $dest ..."
 rc=$?
 [[ $rc -le 1 ]] || fail "unzip failed (exit code $rc). Is there enough free space on $dest?"
 
-# Zips made on Windows carry no Unix permissions: make the Mac app runnable again.
-app="$dest/Tools/BitLocker/BitLocker Key Entry.app"
-if [[ -d "$app" ]]; then
-    chmod 755 "$app/Contents/MacOS/"* "$app/Contents/Resources/"*.sh 2>/dev/null
+# Zips made on Windows carry no Unix permissions: make the Mac apps (and their Tools launchers) runnable again.
+for app in "$dest/programs/BitLocker/BitLocker Key Entry.app" "$dest/Tools/BitLocker/BitLocker Key Entry.app" \
+           "$dest/programs/BrowserHealth/Browser Health.app" "$dest/Tools/Malware Scans/Browser Health.app"; do
+    [[ -d "$app" ]] || continue
+    chmod 755 "$app/Contents/MacOS/"* 2>/dev/null
+    chmod 755 "$app/Contents/Resources/"*.sh 2>/dev/null
     /usr/bin/xattr -dr com.apple.quarantine "$app" 2>/dev/null
-fi
+done
 chmod +x "$dest"/system/Update/*.py "$dest"/system/Update/*.command 2>/dev/null
 /usr/bin/xattr -d com.apple.quarantine "$dest/system/Update/UpdateToolkit.command" 2>/dev/null
 chmod 755 "$dest/UpdateToolkit.app/Contents/MacOS/"* 2>/dev/null

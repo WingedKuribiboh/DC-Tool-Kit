@@ -43,14 +43,19 @@ Invoke-Csc @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', "/ou
     '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll',
     "$Root\src\UpdateToolkit\UpdateToolkit.cs")
 Write-Host 'Built dist\build\UpdateToolkit.exe (from src\UpdateToolkit\UpdateToolkit.cs)'
-Write-Warning 'UpdateToolkit.app can only be built on a Mac (build.sh); this package will not include it.'
+Invoke-Csc @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', "/out:$Build\BrowserHealth.exe",
+    "/win32manifest:$Root\src\BrowserHealth\app.manifest", "/win32icon:$Root\src\Icon\DCToolKit.ico",
+    '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
+    "$Root\src\BrowserHealth\Core.cs", "$Root\src\BrowserHealth\BrowserHealth.cs")
+Write-Host 'Built Browser Health.exe (from src\BrowserHealth)'
+Write-Warning 'UpdateToolkit.app and Browser Health.app can only be built on a Mac (build.sh); this package will not include them.'
 if (-not $NoCompile) {
     & (Join-Path $Root 'src\Launchers\build.ps1')
-    Invoke-Csc @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', "/out:$Root\Tools\NetUserManager.exe",
+    Invoke-Csc @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', "/out:$Root\programs\NetUserManager\NetUserManager.exe",
         "/win32manifest:$Root\src\net-user-gui\app.manifest",
         '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
         "$Root\src\net-user-gui\NetUserManager.cs")
-    Write-Host 'Built Tools\NetUserManager.exe (from src\net-user-gui)'
+    Write-Host 'Built programs\NetUserManager\NetUserManager.exe (from src\net-user-gui)'
     Invoke-Csc @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', "/out:$Sfx\SelfExtractor.exe",
         "/win32manifest:$Sfx\app.manifest", "/win32icon:$Root\src\Icon\DCToolKit.ico",
         '/r:System.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:System.IO.Compression.dll',
@@ -111,6 +116,7 @@ try {
         'DCToolKit.ico'    = [IO.File]::ReadAllBytes("$Root\src\Icon\DCToolKit.ico")
         '.VolumeIcon.icns' = [IO.File]::ReadAllBytes("$Root\src\Icon\DCToolKit.icns")
         'UpdateToolkit.exe' = [IO.File]::ReadAllBytes("$Build\UpdateToolkit.exe")   # built above, never taken from the repo
+        'programs/BrowserHealth/Browser Health.exe' = [IO.File]::ReadAllBytes("$Build\BrowserHealth.exe")
     }
     foreach ($k in $driveFiles.Keys) {
         $out = $zip.CreateEntry($k, [IO.Compression.CompressionLevel]::Optimal).Open()

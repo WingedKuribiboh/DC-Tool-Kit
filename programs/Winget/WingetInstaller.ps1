@@ -1,7 +1,7 @@
 # DC Tool Kit - winget installer (issue #21).
 # Checkbox list of common programs, grouped; installs the ticked ones with winget in one go.
 # Started at the first login after a Ventoy Windows 11 install (FirstLogonCommands in
-# ventoy\script\autounattend.xml) and runnable by hand: system\Winget\Winget-Installer.cmd
+# ventoy\script\autounattend.xml) and runnable by hand: programs\Winget\Winget-Installer.cmd
 # To add a program: add a line to $Catalog (Group, Label, winget id; find ids with `winget search <name>`).
 param([switch]$NoWaitForWinget)
 $ErrorActionPreference = 'Continue'

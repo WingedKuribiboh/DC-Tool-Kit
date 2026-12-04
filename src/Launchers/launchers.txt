@@ -1,6 +1,10 @@
 # Tools\ launcher  |  program it starts, relative to the toolkit root  |  icon in src\Icons (blank = toolkit icon)
 # Rebuild after editing: src/Launchers/build.sh (Mac, needs mono) or src\Launchers\build.bat (Windows).
-Winget Installer.exe                        | system\Winget\Winget-Installer.cmd           |
+Winget Installer.exe                        | programs\Winget\Winget-Installer.cmd         |
+NetUserManager.exe                          | programs\NetUserManager\NetUserManager.exe   |
+UefiRebuilder.exe                           | programs\UefiRebuilder\UefiRebuilder.exe     |
+BitLocker\BitLocker Unlock.exe              | programs\BitLocker\BitLocker Unlock.exe      |
+Malware Scans\Browser Health.exe            | programs\BrowserHealth\Browser Health.exe    |
 Malware Scans\Adlice Protect.exe            | programs\RogueKiller.exe                      | RogueKiller.ico
 Malware Scans\AdwCleaner.exe                | programs\adwcleaner.exe                       | adwcleaner.ico
 Malware Scans\Autoruns.exe                  | programs\Autoruns\Autoruns.exe                | Autoruns.ico

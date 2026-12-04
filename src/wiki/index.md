@@ -19,6 +19,7 @@ aliases:
 - **Boot from it:** [[ISOs]] - Windows and Linux installers, Hiren's BootCD PE, Memtest86+, SystemRescue, ShredOS.
 - **Run tools from it:** [[Tools]]
   - [[BitUnlocker]] - unlock and decrypt BitLocker drives
+  - [[Browser Health]] - clean up extensions, search engines, notifications and new tab pages
   - [[User Manager]] - local users, passwords and admin rights
   - [[UefiRebuilder]] - fix a broken EFI boot partition
   - [[Winget Installer]] - install common programs on a new PC
@@ -34,6 +35,7 @@ aliases:
 | Machine asks for a BitLocker recovery key             | [[BitUnlocker]]                                    |
 | Forgot local Windows password                         | [[User Manager]]                                   |
 | "No bootable device" but Windows is still on the disk | [[UefiRebuilder]]                                  |
+| Pop-up notifications, hijacked search or new tab page | [[Browser Health]]                                  |
 | Machine is infected / full of adware                  | [[Malware Scans]]                                  |
 | Slow or failing disk, or disk upgrade                 | [[Storage]]                                        |
 | Random crashes, suspect RAM/CPU/GPU                   | [[Stress Test]], Memtest86+ in [[ISOs]]           |

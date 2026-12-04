@@ -17,7 +17,7 @@
 - The PC needs **internet**. After a fresh install, winget can take a few minutes to appear; the tool waits up to 5 minutes.
 - It asks for **administrator** rights (click *Yes* on the UAC prompt).
 - Every run is logged to `C:\ProgramData\DC-Toolkit\winget.log`. If a program fails, the status bar says so; the log has winget's exit code and output.
-- ~~To add a program, edit the `$Catalog` list at the top of `system\Winget\WingetInstaller.ps1` (find ids with `winget search <name>`).~~
+- ~~To add a program, edit the `$Catalog` list at the top of `programs\Winget\WingetInstaller.ps1` (find ids with `winget search <name>`).~~
 - ~~Install only what the client asked for.~~
 
 Back to [[Tools]].

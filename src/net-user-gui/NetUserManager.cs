@@ -1,6 +1,6 @@
 // Net User Manager - WinForms front end for the Windows `net user` command.
 // Targets .NET Framework 4.8 (built into Windows 10/11), so the exe runs with no installs.
-// Build: src/net-user-gui/build.sh (Mac) or build.bat (Windows) -> Tools/NetUserManager.exe
+// Build: src/net-user-gui/build.sh (Mac) or build.bat (Windows) -> programs/NetUserManager/NetUserManager.exe
 
 using System;
 using System.Collections.Generic;
