@@ -33,6 +33,9 @@ final class Controller: NSObject, NSWindowDelegate, NSTabViewDelegate {
     let pages = Kind.allCases.map { _ in Page() }
     let found = NSTextField(labelWithString: "")
     let note = NSTextField(wrappingLabelWithString: "")
+    let browserBox = NSPopUpButton()
+    let profileBox = NSPopUpButton()
+    static let allBrowsers = "All browsers", allProfiles = "All profiles"
     var result = ScanResult()
     var actions: [() -> Void] = []
 
@@ -77,12 +80,14 @@ final class Controller: NSObject, NSWindowDelegate, NSTabViewDelegate {
             scroll.borderType = .bezelBorder
             var buttons: [NSView] = []
             switch kind {
-            case .ext: buttons = [button("Delete Selected") { [unowned self] in apply("Delete") { $0.remove } }]
-            case .search: buttons = [button("Delete Selected") { [unowned self] in apply("Delete") { $0.remove } },
-                                     button("Reset Default to Built-in") { [unowned self] in apply("Reset the default search engine for") { $0.resetDefault } },
-                                     button("Choose Another in Browser…") { [unowned self] in openSettings() }]
-            case .notification: buttons = [button("Block Selected") { [unowned self] in apply("Block notifications from") { $0.remove } }]
-            case .newTab: buttons = [button("Remove Selected") { [unowned self] in apply("Remove") { $0.remove } }]
+            case .ext: buttons = [button("Remove Selected") { [unowned self] in apply("Remove") { $0.remove } }]
+            case .search: buttons = [button("Remove Selected") { [unowned self] in apply("Remove") { $0.remove } },
+                                     button("Change Default…") { [unowned self] in changeDefault() },
+                                     button("Reset Default to Built-in") { [unowned self] in apply("Reset the default search engine for") { $0.resetDefault } }]
+            case .notification: buttons = [button("Remove Permission") { [unowned self] in apply("Remove the notification permission of") { $0.remove } },
+                                           button("Block Selected") { [unowned self] in apply("Block notifications from") { $0.block } }]
+            case .newTab: buttons = [button("Change…") { [unowned self] in changePage() },
+                                     button("Remove Selected") { [unowned self] in apply("Remove") { $0.remove } }]
             }
             buttons.append(button("Select All") { page.table.selectAll(nil) })
             let bar = NSStackView(views: buttons)
@@ -107,7 +112,12 @@ final class Controller: NSObject, NSWindowDelegate, NSTabViewDelegate {
         note.maximumNumberOfLines = 3
         note.isSelectable = true
         note.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let main = NSStackView(views: [top, tabs, note])
+        browserBox.target = self; browserBox.action = #selector(browserChosen)
+        profileBox.target = self; profileBox.action = #selector(profileChosen)
+        browserBox.widthAnchor.constraint(equalToConstant: 200).isActive = true
+        profileBox.widthAnchor.constraint(equalToConstant: 260).isActive = true
+        let filter = NSStackView(views: [NSTextField(labelWithString: "Browser:"), browserBox, NSTextField(labelWithString: "Profile:"), profileBox])
+        let main = NSStackView(views: [top, filter, tabs, note])
         main.orientation = .vertical; main.alignment = .leading; main.spacing = 8
         main.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
         main.translatesAutoresizingMaskIntoConstraints = false
@@ -142,16 +152,49 @@ final class Controller: NSObject, NSWindowDelegate, NSTabViewDelegate {
 
     func rescan() {
         result = Scanner.scan()
+        fillBrowsers()
+        showItems()
+        found.stringValue = result.browsers.isEmpty ? "No supported browsers found." : "Found: " + result.browsers.joined(separator: ", ")
+        showNote()
+        if !result.errors.isEmpty { ask("Some items could not be read", info: result.errors.joined(separator: "\n\n")) }
+    }
+
+    // Refills the drop-downs after a scan, keeping the current choice when it still exists.
+    func fillBrowsers() {
+        let browser = browserBox.titleOfSelectedItem, profile = profileBox.titleOfSelectedItem
+        fill(browserBox, [Controller.allBrowsers] + result.browsers, keep: browser)
+        fillProfiles(keep: profile)
+    }
+
+    // Added through the menu: NSPopUpButton.addItem drops entries with repeated titles.
+    func fill(_ box: NSPopUpButton, _ titles: [String], keep: String?) {
+        box.removeAllItems()
+        for t in titles { box.menu?.addItem(NSMenuItem(title: t, action: nil, keyEquivalent: "")) }
+        box.selectItem(at: keep.flatMap { titles.firstIndex(of: $0) } ?? 0)
+    }
+
+    func fillProfiles(keep: String?) {
+        let browser = browserBox.titleOfSelectedItem
+        fill(profileBox, [Controller.allProfiles] + result.profiles.filter { $0.browser == browser }.map { $0.name }, keep: keep)
+        profileBox.isEnabled = browser != Controller.allBrowsers
+    }
+
+    @objc func browserChosen() { fillProfiles(keep: nil); showItems() }
+    @objc func profileChosen() { showItems() }
+
+    func showItems() {
+        let browser = browserBox.titleOfSelectedItem, profile = profileBox.titleOfSelectedItem
         for kind in Kind.allCases {
             let p = pages[kind.rawValue]
-            p.items = result.items.filter { $0.kind == kind }
+            p.items = result.items.filter {
+                $0.kind == kind && (browser == Controller.allBrowsers || $0.browser.name == browser)
+                    && (profile == Controller.allProfiles || $0.profile == profile)
+            }
             p.table.deselectAll(nil)
             p.table.reloadData()
             tabs.tabViewItem(at: kind.rawValue).label = "\(kind.title) (\(p.items.count))"
         }
-        found.stringValue = result.browsers.isEmpty ? "No supported browsers found." : "Found: " + result.browsers.joined(separator: ", ")
         showNote()
-        if !result.errors.isEmpty { ask("Some items could not be read", info: result.errors.joined(separator: "\n\n")) }
     }
 
     func running(_ b: Browser) -> [NSRunningApplication] {
@@ -175,6 +218,10 @@ final class Controller: NSObject, NSWindowDelegate, NSTabViewDelegate {
         if items.count > 12 { names += "\n… and \(items.count - 12) more" }
         let notes = Set(items.map { $0.note }.filter { !$0.isEmpty }).sorted().joined(separator: "\n")
         guard ask("\(verb)?", ["Continue", "Cancel"], info: names + (notes.isEmpty ? "" : "\n\n" + notes) + "\n\nA backup of changed files is kept on this Mac.") else { return }
+        run(items, pick)
+    }
+
+    func run(_ items: [Item], _ pick: (Item) -> Change?) {
         var seenBrowsers = Set<String>()
         for b in items.map({ $0.browser }) where seenBrowsers.insert(b.name).inserted && !running(b).isEmpty {
             guard ask("\(b.name) is running and has to be closed first.", ["Close It", "Cancel"], info: "Unsaved work in the browser may be lost.") else { return }
@@ -190,16 +237,68 @@ final class Controller: NSObject, NSWindowDelegate, NSTabViewDelegate {
         if !errors.isEmpty { ask("Some changes failed", info: errors.joined(separator: "\n\n")) }
     }
 
-    func openSettings() {
-        guard let b = page.selected.first?.browser else { ask("Select a search engine of the browser you want to change."); return }
-        if !b.settingsURL.isEmpty {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(b.settingsURL, forType: .string)
+    func one(_ what: String) -> Item? {
+        if page.selected.count == 1 { return page.selected[0] }
+        ask("Select one \(what) first.")
+        return nil
+    }
+
+    func changeDefault() {
+        guard let i = one("search engine (the one that should become the default)") else { return }
+        if i.isDefault { ask("\(i.name) is already the default.", info: "Select the engine you want instead."); return }
+        // Browsers sign this setting (Safari guards it), so it is changed in the browser itself and then checked here.
+        let safari = i.browser.family == .safari
+        guided(i, i.browser.settingsURL, copy: i.browser.settingsURL,
+               task: "make \"\(i.name)\" the default search engine" + (safari ? " (Safari > Settings > Search)" : "")) {
+            $0.kind == .search && $0.isDefault && $0.name == i.name
         }
-        _ = try? Safari.run("/usr/bin/open", ["-b", b.bundleID] + (b.settingsURL.isEmpty ? [] : [b.settingsURL]))
-        ask("Pick the new default search engine in \(b.name).", info: b.settingsURL.isEmpty
-            ? "In Safari: Safari > Settings > Search > Search engine."
-            : "If its settings page did not open, paste this into the address bar (already copied):\n\(b.settingsURL)")
+    }
+
+    func changePage() {
+        guard let i = one("home or startup page") else { return }
+        if i.setValue == nil && i.changePage == nil { ask("This page comes from an extension.", info: "Remove it instead."); return }
+        guard let url = input("New address for \"\(i.name)\" in \(i.browser.name) / \(i.profile):", i.status.isEmpty ? "https://" : i.detail) else { return }
+        guard let parsed = URL(string: url), ["http", "https", "about"].contains(parsed.scheme?.lowercased() ?? ""),
+              url.rangeOfCharacter(from: .newlines) == nil else { ask("Enter a full address, such as https://www.google.com"); return }
+        if let set = i.setValue {
+            let change = Change { try set(url) }
+            run([i]) { _ in change }
+            return
+        }
+        func trimmed(_ s: String) -> String { s.hasSuffix("/") ? String(s.dropLast()) : s }
+        guided(i, i.changePage!, copy: url, task: "set the \(i.name.lowercased()) to \(url) (copied to the clipboard)") {
+            $0.kind == .newTab && $0.name == i.name && trimmed($0.detail) == trimmed(url)
+        }
+    }
+
+    // Opens the browser's settings, waits for the technician, then rescans to confirm the change.
+    func guided(_ i: Item, _ address: String, copy: String, task: String, done: (Item) -> Bool) {
+        if !copy.isEmpty {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(copy, forType: .string)
+        }
+        var args = ["-b", i.browser.bundleID]
+        if i.browser.family == .chromium && i.profileDir != i.browser.dataDir {
+            args = ["-n"] + args + ["--args", "--profile-directory=\(leaf(i.profileDir))", address]
+        } else if !address.isEmpty { args.append(address) }
+        if Scanner.home == nil { _ = try? Safari.run("/usr/bin/open", args) }
+        guard ask("In \(i.browser.name), profile \(i.profile), \(task).", ["Check Now", "Cancel"],
+                  info: address.isEmpty ? "" : "If the settings page did not open, type this in the address bar:\n\(address)") else { return }
+        rescan()
+        let ok = result.items.contains { $0.browser.name == i.browser.name && $0.profileDir == i.profileDir && done($0) }
+        ask(ok ? "Confirmed: the change is in place." : "The change does not show yet.",
+            info: ok ? "" : "Quit the browser so it saves its settings, then click Rescan.")
+    }
+
+    func input(_ prompt: String, _ value: String) -> String? {
+        let a = NSAlert()
+        a.messageText = prompt
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
+        field.stringValue = value
+        a.accessoryView = field
+        a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        a.window.initialFirstResponder = field
+        return a.runModal() == .alertFirstButtonReturn ? field.stringValue.trimmingCharacters(in: .whitespaces) : nil
     }
 
     func saveReport() {
@@ -236,6 +335,8 @@ let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 let menu = NSMenu(), appItem = NSMenuItem(), appMenu = NSMenu(), editItem = NSMenuItem(), editMenu = NSMenu(title: "Edit")
 appMenu.addItem(withTitle: "Quit Browser Health", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
 editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
 editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 appItem.submenu = appMenu; editItem.submenu = editMenu

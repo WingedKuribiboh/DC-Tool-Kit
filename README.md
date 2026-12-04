@@ -128,13 +128,15 @@ Open `Tools\Malware Scans\Browser Health.exe` (Windows) or `Tools\Malware Scans\
 
 | Tab | Shows | Actions |
 |---|---|---|
-| Extensions | name, ID, version, enabled/disabled, whether a policy or another program installed it | **Delete selected** |
-| Search Engines | all engines; the current default is bold and marked `DEFAULT` | **Delete selected**, **Reset default to built-in**, **Choose another in browser** |
-| Notifications | sites allowed to send notifications | **Block selected** |
-| New Tab & Start Pages | extensions replacing the new tab page, custom home and startup pages | **Remove selected** |
+| Extensions | name, ID, version, enabled/disabled, whether a policy or another program installed it | **Remove selected** |
+| Search Engines | all engines; the current default is bold and marked `DEFAULT` | **Remove selected**, **Change default**, **Reset default to built-in** |
+| Notifications | sites allowed to send notifications | **Remove permission**, **Block selected** |
+| Home & New Tab Pages | home and startup pages, extensions replacing the new tab page | **Change**, **Remove selected** |
+
+The **Browser** and **Profile** drop-downs narrow every tab to one browser or one profile.
 
 - The browser must be closed to make changes; the tool offers to close it. **Rescan** after reopening the browser to check nothing came back (sync, policies and bundled software can restore items).
-- The tool cannot set a specific default search engine itself: browsers tamper-protect that setting. Reset it to the built-in one, or pick another on the browser's settings page.
+- Browsers tamper-protect the default search engine (and Chromium browsers the home and startup pages), and the tool does not forge those signatures. **Change default** and Chromium **Change** open the browser's settings for you to make the change, then rescan to confirm it. Firefox and Safari home pages are written directly; **Reset default to built-in** works without opening the browser.
 - Safari: search engines cannot be deleted; deleting a Safari extension moves the app that contains it to the Trash.
 - Every changed or deleted file is first copied to the machine itself (never to the drive): `%LOCALAPPDATA%\DC-Toolkit\BrowserHealthBackup` or `~/Library/Application Support/DCToolKit/BrowserHealthBackup` (**Open backups**). Backups contain browser data; delete them once the job is done.
 - Report only (changes nothing): `"Browser Health.exe" /scan /out:report.txt`, or on a Mac `"Browser Health.app/Contents/MacOS/BrowserHealth" --scan`. A saved report lists the client's sites and extensions, so do not keep it on the drive.

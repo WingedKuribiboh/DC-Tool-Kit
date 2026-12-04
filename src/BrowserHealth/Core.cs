@@ -330,15 +330,21 @@ namespace BrowserHealth
     {
         public Kind Kind;
         public Browser Browser;
-        public string Profile, Name, Detail, Status = "", Note = "";
+        public string Profile, ProfileDir, Name, Detail, Status = "", Note = "";
         public bool IsDefault;
-        public Action Remove;        // delete (extension, engine, new tab page) or block (notifications)
+        public Action Remove;        // delete an extension, engine, home page or notification permission
+        public Action Block;         // notifications: keep the site on record as blocked
         public Action ResetDefault;  // search engines: go back to the browser's built-in default
+        public Action<string> SetValue;   // home pages the tool can write itself
+        public string ChangePage;         // otherwise: the browser settings page where it is changed
     }
+
+    class Profile { public Browser Browser; public string Name; }
 
     class ScanResult
     {
         public List<string> Browsers = new List<string>();
+        public List<Profile> Profiles = new List<Profile>();
         public List<Item> Items = new List<Item>();
         public List<string> Errors = new List<string>();
     }
@@ -445,10 +451,19 @@ namespace BrowserHealth
                 if (o != null) prefs.Add(o);
             }
             string profile = ProfileName(dir, prefs);
+            r.Profiles.Add(new Profile { Browser = b, Name = profile });
+            int first = r.Items.Count;
             Extensions(b, dir, profile, prefs, r);
             Guard(r, b, profile, "search engines", () => Search(b, dir, profile, prefs, r));
             Notifications(b, dir, profile, prefs, r);
             StartPages(b, dir, profile, prefs, r);
+            for (int i = first; i < r.Items.Count; i++) r.Items[i].ProfileDir = dir;
+        }
+
+        // chrome://settings/search -> chrome://settings/<page>. Opera has a single settings address.
+        static string Page(Browser b, string page)
+        {
+            return b.SettingsUrl.EndsWith("/search") ? b.SettingsUrl.Substring(0, b.SettingsUrl.Length - 6) + page : b.SettingsUrl;
         }
 
         public static void Guard(ScanResult r, Browser b, string profile, string what, Action a)
@@ -612,7 +627,8 @@ namespace BrowserHealth
                     string pattern = key;
                     r.Items.Add(new Item { Kind = Kind.Notification, Browser = b, Profile = profile, Name = pattern.Split(new[] { ',' })[0],
                         Detail = "Allowed to send notifications", Status = "Allowed",
-                        Remove = () => Edit(dir, o =>
+                        Remove = () => Edit(dir, o => { var s = o.Obj(path); return s != null && s.Remove(pattern); }),
+                        Block = () => Edit(dir, o =>
                         {
                             var s = o.Obj(path);
                             var entry = s == null ? null : s[pattern] as JObj;
@@ -626,19 +642,27 @@ namespace BrowserHealth
 
         static void StartPages(Browser b, string dir, string profile, List<JObj> prefs, ScanResult r)
         {
+            bool hasHome = false;
             foreach (var p in prefs)
             {
                 string home = p.Str("homepage");
                 if (!string.IsNullOrEmpty(home) && !(p.At("homepage_is_newtabpage") is bool && (bool)p.At("homepage_is_newtabpage")))
+                {
+                    hasHome = true;
                     r.Items.Add(new Item { Kind = Kind.NewTab, Browser = b, Profile = profile, Name = "Home page", Detail = home, Status = "Set",
+                        ChangePage = Page(b, "appearance"),
                         Remove = () => Edit(dir, o => Unset(o, "homepage") | Unset(o, "homepage_is_newtabpage")) });
+                }
                 var urls = p.At("session.startup_urls") as List<object>;
                 if (urls != null && p.Num("session.restore_on_startup", 0) == 4)   // 4 = open these pages
                     foreach (var u in urls.OfType<string>())
                         r.Items.Add(new Item { Kind = Kind.NewTab, Browser = b, Profile = profile, Name = "Startup page", Detail = u, Status = "Opens at start",
-                            Note = "Removing one clears the whole startup page list.",
+                            Note = "Removing one clears the whole startup page list.", ChangePage = Page(b, "onStartup"),
                             Remove = () => Edit(dir, o => Unset(o, "session.startup_urls") | Unset(o, "session.restore_on_startup")) });
             }
+            if (!hasHome)
+                r.Items.Add(new Item { Kind = Kind.NewTab, Browser = b, Profile = profile, Name = "Home page", Detail = "Browser default (new tab page)",
+                    ChangePage = Page(b, "appearance") });
         }
     }
 
@@ -669,10 +693,13 @@ namespace BrowserHealth
         public static void Scan(Browser b, string dir, ScanResult r)
         {
             string profile = Path.GetFileName(dir);
+            r.Profiles.Add(new Profile { Browser = b, Name = profile });
+            int first = r.Items.Count;
             Chromium.Guard(r, b, profile, "extensions", () => Extensions(b, dir, profile, r));
             Chromium.Guard(r, b, profile, "search engines", () => Search(b, dir, profile, r));
             Chromium.Guard(r, b, profile, "notification permissions", () => Notifications(b, dir, profile, r));
             Chromium.Guard(r, b, profile, "home page", () => HomePage(b, dir, profile, r));
+            for (int i = first; i < r.Items.Count; i++) r.Items[i].ProfileDir = dir;
         }
 
         static void Extensions(Browser b, string dir, string profile, ScanResult r)
@@ -804,11 +831,31 @@ namespace BrowserHealth
                 string id = row[0];
                 r.Items.Add(new Item { Kind = Kind.Notification, Browser = b, Profile = profile, Name = row[1],
                     Detail = "Allowed to send notifications", Status = "Allowed",
-                    Remove = () =>
-                    {
-                        Backup.Copy(db); Backup.Copy(db + "-wal");
-                        using (var d = new Db(db, true)) d.Query("UPDATE moz_perms SET permission = 2 WHERE id = ?", id);
-                    } });
+                    Remove = () => Permission(db, "DELETE FROM moz_perms WHERE id = ?", id),
+                    Block = () => Permission(db, "UPDATE moz_perms SET permission = 2 WHERE id = ?", id) });
+            }
+        }
+
+        static void Permission(string db, string sql, string id)
+        {
+            Backup.Copy(db); Backup.Copy(db + "-wal");
+            using (var d = new Db(db, true)) d.Query(sql, id);
+        }
+
+        // Firefox does not sign these preferences, so a new home page can be written directly.
+        static void SetPref(string dir, string pref, string value)
+        {
+            string line = "user_pref(\"" + pref + "\", \"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\");";
+            foreach (var file in new[] { "prefs.js", "user.js" })
+            {
+                string path = Path.Combine(dir, file);
+                bool exists = File.Exists(path);
+                if (!exists && file == "user.js") continue;
+                var lines = exists ? File.ReadAllLines(path).ToList() : new List<string>();
+                int had = lines.RemoveAll(l => l.TrimStart().StartsWith("user_pref(\"" + pref + "\""));
+                if (file == "user.js" && had == 0) continue;
+                lines.Add(line);
+                Backup.Write(path, new UTF8Encoding(false).GetBytes(string.Join("\n", lines.ToArray()) + "\n"));
             }
         }
 
@@ -828,9 +875,16 @@ namespace BrowserHealth
                         string name = pref;
                         r.Items.Add(new Item { Kind = Kind.NewTab, Browser = b, Profile = profile,
                             Name = pref.EndsWith("homepage") ? "Home page" : "New tab address", Detail = m.Groups[1].Value, Status = "Set",
-                            Remove = () => DropPref(dir, name) });
+                            Remove = () => DropPref(dir, name), SetValue = v => SetPref(dir, name, v) });
                     }
                 }
+            if (!seen.Contains("browser.startup.homepage")) AddDefaultHome(b, dir, profile, r);
+        }
+
+        static void AddDefaultHome(Browser b, string dir, string profile, ScanResult r)
+        {
+            r.Items.Add(new Item { Kind = Kind.NewTab, Browser = b, Profile = profile, Name = "Home page", Detail = "Firefox Home (default)",
+                SetValue = v => SetPref(dir, "browser.startup.homepage", v) });
         }
 
         static void DropPref(string dir, string pref)

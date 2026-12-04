@@ -7,28 +7,37 @@
 ## How to use
 1. Sign in as the affected user. The tool only checks the account it is run from.
 2. Open Browser Health. It scans straight away and lists the browsers it found. **Rescan** checks again.
-3. Go through the four tabs. Click a row to read its details and any warning at the bottom.
-4. Select the unwanted rows (Ctrl/Cmd-click for several) and press the button for that tab.
-5. Confirm. If the browser is open, let the tool close it (save the client's work first).
-6. Open the browser, then **Rescan** to make sure nothing came back.
-7. When the job is done, press **Open backups** and delete the backups.
+3. Pick a browser in the **Browser** menu, then a profile in the **Profile** menu, or leave them on *All*.
+4. Go through the four tabs. Click a row to read its details and any warning at the bottom.
+5. Select the rows (Ctrl/Cmd-click for several) and press the button for that tab.
+6. Confirm. If the browser is open, let the tool close it (save the client's work first).
+7. Open the browser, then **Rescan** to make sure nothing came back.
+8. When the job is done, press **Open backups** and delete the backups.
 
 ## What it checks and what you can do
 | Tab | What it checks | What you can do |
 |---|---|---|
-| Extensions | Every extension in every profile: name, version, enabled or disabled | **Delete selected** |
-| Search Engines | Every search engine. The **current default** is in bold, marked `DEFAULT` | **Delete selected**, **Reset default to built-in**, **Choose another in browser** |
-| Notifications | Websites allowed to send notifications | **Block selected** |
-| New Tab & Start Pages | Extensions that replace the new tab page, custom home pages and startup pages | **Remove selected** |
+| Extensions | Every extension in every profile: name, version, enabled or disabled | **Remove selected** |
+| Search Engines | Every search engine. The **current default** is in bold, marked `DEFAULT` | **Remove selected**, **Change default**, **Reset default to built-in** |
+| Notifications | Websites allowed to send notifications | **Remove permission** (the site may ask again), **Block selected** (it cannot ask again) |
+| Home & New Tab Pages | Home pages, startup pages and extensions that replace the new tab page | **Change**, **Remove selected** |
 
 ## Browsers
 - **Windows:** Chrome, Chrome Beta, Edge, Brave, Vivaldi, Chromium, Opera, Opera GX, Firefox.
 - **Mac:** the same, plus Arc and Safari.
 
 ## Changing the default search engine
-Browsers protect this setting, so the tool does not pick an engine for you.
-- **Reset default to built-in** removes a hijacked default and goes back to the browser's own.
-- **Choose another in browser** opens the browser's search settings so you can pick one.
+Browsers protect this setting, so you make the change in the browser and the tool checks it.
+1. On **Search Engines**, select the engine that should be the default and press **Change default**.
+2. The browser's search settings open. Set that engine as the default.
+3. Go back to Browser Health and press **OK** / **Check Now**. It rescans and confirms the change.
+
+**Reset default to built-in** removes a hijacked default straight away, without opening the browser.
+
+## Changing a home page
+Select the row and press **Change**, then type the new address.
+- **Firefox and Safari:** the tool sets it for you.
+- **Chrome, Edge and the other Chromium browsers:** the tool copies the address and opens the settings page. Paste it there, then let the tool check.
 
 ## Things to know
 - *Installed by a policy* or *by another program*: it will come back until that program or policy is removed. Run the [[Malware Scans]].

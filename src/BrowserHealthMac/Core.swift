@@ -224,7 +224,7 @@ enum Db {
 // ---------------------------------------------------------------- model
 enum Kind: Int, CaseIterable {
     case ext, search, notification, newTab
-    var title: String { ["Extensions", "Search Engines", "Notifications", "New Tab & Start Pages"][rawValue] }
+    var title: String { ["Extensions", "Search Engines", "Notifications", "Home & New Tab Pages"][rawValue] }
 }
 
 enum Family { case chromium, firefox, safari }
@@ -238,7 +238,11 @@ final class Item {
     let kind: Kind; let browser: Browser; let profile: String; let name: String
     var detail = "", status = "", note = ""
     var isDefault = false
-    var remove: Change?        // delete (extension, engine, new tab page) or block (notifications)
+    var remove: Change?        // delete an extension, engine, home page or notification permission
+    var block: Change?         // notifications: keep the site on record as blocked
+    var setValue: ((String) throws -> Void)?   // home pages the tool can write itself
+    var changePage: String?    // otherwise: the browser settings page where it is changed
+    var profileDir = ""
     var resetDefault: Change?  // search engines: go back to the browser's built-in default
     init(_ kind: Kind, _ browser: Browser, _ profile: String, _ name: String, detail: String = "", status: String = "", note: String = "",
          isDefault: Bool = false, remove: Change? = nil, reset: Change? = nil) {
@@ -249,6 +253,7 @@ final class Item {
 
 final class ScanResult {
     var browsers: [String] = []
+    var profiles: [(browser: String, name: String)] = []
     var items: [Item] = []
     var errors: [String] = []
     func guarded(_ b: Browser, _ profile: String, _ what: String, _ body: () throws -> Void) {
@@ -331,10 +336,18 @@ enum Chromium {
         let prefs = try prefFiles.compactMap { try JSONText.load(join(dir, $0)) }
         let name = prefs.compactMap { $0.str("profile.name") }.first
         let profile = name == nil || name == leaf(dir) ? leaf(dir) : "\(name!) (\(leaf(dir)))"
+        r.profiles.append((b.name, profile))
+        let first = r.items.count
         extensions(b, dir, profile, prefs, r)
         r.guarded(b, profile, "search engines") { try search(b, dir, profile, prefs, r) }
         notifications(b, dir, profile, prefs, r)
         startPages(b, dir, profile, prefs, r)
+        r.items[first...].forEach { $0.profileDir = dir }
+    }
+
+    // chrome://settings/search -> chrome://settings/<page>. Opera has a single settings address.
+    static func page(_ b: Browser, _ name: String) -> String {
+        b.settingsURL.hasSuffix("/search") ? String(b.settingsURL.dropLast(6)) + name : b.settingsURL
     }
 
     static func extensions(_ b: Browser, _ dir: String, _ profile: String, _ prefs: [JObj], _ r: ScanResult) {
@@ -445,23 +458,43 @@ enum Chromium {
                         return true
                     }
                 }
-                r.items.append(Item(.notification, b, profile, String(pattern.split(separator: ",").first ?? ""), detail: "Allowed to send notifications", status: "Allowed", remove: block))
+                let forget = Change {
+                    try edit(dir) { o in
+                        guard let set = o.obj(path), set[pattern] != nil else { return false }
+                        set[pattern] = nil
+                        return true
+                    }
+                }
+                let item = Item(.notification, b, profile, String(pattern.split(separator: ",").first ?? ""), detail: "Allowed to send notifications", status: "Allowed", remove: forget)
+                item.block = block
+                r.items.append(item)
             }
         }
     }
 
     static func startPages(_ b: Browser, _ dir: String, _ profile: String, _ prefs: [JObj], _ r: ScanResult) {
+        var hasHome = false
         for p in prefs {
             if let home = p.str("homepage"), !home.isEmpty, !p.flag("homepage_is_newtabpage") {
                 let remove = Change { try edit(dir) { o in [unset(o, "homepage"), unset(o, "homepage_is_newtabpage")].contains(true) } }
-                r.items.append(Item(.newTab, b, profile, "Home page", detail: home, status: "Set", remove: remove))
+                let item = Item(.newTab, b, profile, "Home page", detail: home, status: "Set", remove: remove)
+                item.changePage = page(b, "appearance")
+                hasHome = true
+                r.items.append(item)
             }
             if let urls = p.at("session.startup_urls") as? [Any], p.num("session.restore_on_startup", 0) == 4 {   // 4 = open these pages
                 let remove = Change { try edit(dir) { o in [unset(o, "session.startup_urls"), unset(o, "session.restore_on_startup")].contains(true) } }
                 for u in urls.compactMap({ $0 as? String }) {
-                    r.items.append(Item(.newTab, b, profile, "Startup page", detail: u, status: "Opens at start", note: "Removing one clears the whole startup page list.", remove: remove))
+                    let item = Item(.newTab, b, profile, "Startup page", detail: u, status: "Opens at start", note: "Removing one clears the whole startup page list.", remove: remove)
+                    item.changePage = page(b, "onStartup")
+                    r.items.append(item)
                 }
             }
+        }
+        if !hasHome {
+            let item = Item(.newTab, b, profile, "Home page", detail: "Browser default (new tab page)")
+            item.changePage = page(b, "appearance")
+            r.items.append(item)
         }
     }
 }
@@ -487,6 +520,9 @@ enum Firefox {
 
     static func scan(_ b: Browser, _ dir: String, _ r: ScanResult) {
         let profile = leaf(dir)
+        r.profiles.append((b.name, profile))
+        let first = r.items.count
+        defer { r.items[first...].forEach { $0.profileDir = dir } }
         r.guarded(b, profile, "extensions") { try extensions(b, dir, profile, r) }
         r.guarded(b, profile, "search engines") { try search(b, dir, profile, r) }
         r.guarded(b, profile, "notification permissions") { try notifications(b, dir, profile, r) }
@@ -590,11 +626,16 @@ enum Firefox {
         let db = join(dir, "permissions.sqlite")
         guard exists(db) else { return }
         for row in try Db.readCopy(db, "SELECT id, origin FROM moz_perms WHERE type = 'desktop-notification' AND permission = 1 ORDER BY origin") {
-            let block = Change {
-                try Backup.copy(db); try Backup.copy(db + "-wal")
-                try Db.query(db, "UPDATE moz_perms SET permission = 2 WHERE id = ?", [row[0]])
+            func change(_ sql: String) -> Change {
+                Change {
+                    try Backup.copy(db); try Backup.copy(db + "-wal")
+                    try Db.query(db, sql, [row[0]])
+                }
             }
-            r.items.append(Item(.notification, b, profile, row[1], detail: "Allowed to send notifications", status: "Allowed", remove: block))
+            let item = Item(.notification, b, profile, row[1], detail: "Allowed to send notifications", status: "Allowed",
+                            remove: change("DELETE FROM moz_perms WHERE id = ?"))
+            item.block = change("UPDATE moz_perms SET permission = 2 WHERE id = ?")
+            r.items.append(item)
         }
     }
 
@@ -609,10 +650,34 @@ enum Firefox {
                     guard l.hasPrefix(prefix), let a = l.dropFirst(prefix.count).firstIndex(of: "\""), let z = l.lastIndex(of: "\""), a < z,
                           seen.insert(pref).inserted else { continue }
                     let value = String(l[l.index(after: a)..<z])
-                    r.items.append(Item(.newTab, b, profile, pref.hasSuffix("homepage") ? "Home page" : "New tab address", detail: value, status: "Set",
-                                        remove: Change { try dropPref(dir, prefix) }))
+                    let item = Item(.newTab, b, profile, pref.hasSuffix("homepage") ? "Home page" : "New tab address", detail: value, status: "Set",
+                                    remove: Change { try dropPref(dir, prefix) })
+                    item.setValue = { try setPref(dir, pref, $0) }
+                    r.items.append(item)
                 }
             }
+        }
+        if !seen.contains("browser.startup.homepage") {
+            let item = Item(.newTab, b, profile, "Home page", detail: "Firefox Home (default)")
+            item.setValue = { try setPref(dir, "browser.startup.homepage", $0) }
+            r.items.append(item)
+        }
+    }
+
+    // Firefox does not sign these preferences, so a new home page can be written directly.
+    static func setPref(_ dir: String, _ pref: String, _ value: String) throws {
+        let prefix = "user_pref(\"\(pref)\","
+        let escaped = value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        for file in ["prefs.js", "user.js"] {
+            let path = join(dir, file)
+            if !exists(path) && file == "user.js" { continue }
+            var lines = exists(path) ? try String(contentsOfFile: path, encoding: .utf8).components(separatedBy: "\n") : []
+            if lines.last == "" { lines.removeLast() }
+            let before = lines.count
+            lines.removeAll { $0.trimmingCharacters(in: .whitespaces).hasPrefix(prefix) }
+            if file == "user.js" && lines.count == before { continue }
+            lines.append("\(prefix) \"\(escaped)\");")
+            try Backup.write(path, Data((lines.joined(separator: "\n") + "\n").utf8))
         }
     }
 
@@ -633,6 +698,7 @@ enum Safari {
     static let access = "Give Browser Health \"Full Disk Access\" (System Settings > Privacy & Security), then Rescan"
 
     static func scan(_ b: Browser, _ home: String, _ realHome: Bool, _ r: ScanResult) {
+        r.profiles.append((b.name, "Safari"))
         if realHome { r.guarded(b, "Safari", "extensions") { try extensions(b, r) } }
         r.guarded(b, "Safari", "notification permissions. \(access)") { try notifications(b, home, r) }
         r.guarded(b, "Safari", "search engine and home page. \(access)") { try preferences(b, home, realHome, r) }
@@ -700,7 +766,14 @@ enum Safari {
                 entry["Permission"] = false
                 try save(path, now)
             }
-            r.items.append(Item(.notification, b, "Safari", origin, detail: "Allowed to send notifications", status: "Allowed", remove: block))
+            let forget = Change {
+                guard let now = try plist(path) else { return }
+                now.removeObject(forKey: origin)
+                try save(path, now)
+            }
+            let item = Item(.notification, b, "Safari", origin, detail: "Allowed to send notifications", status: "Allowed", remove: forget)
+            item.block = block
+            r.items.append(item)
         }
     }
 
@@ -710,13 +783,18 @@ enum Safari {
         let engine = d?["SearchProviderShortName"] as? String ?? d?["SearchProviderIdentifier"] as? String
         r.items.append(Item(.search, b, "Safari", engine ?? "Built-in default", detail: "Safari only offers its own list: use \"Choose another in browser\"",
                             status: "DEFAULT", isDefault: true))
-        if let page = d?["HomePage"] as? String, !page.isEmpty {
-            let remove = Change {
-                if realHome { try Backup.copy(path); _ = try run("/usr/bin/defaults", ["delete", "com.apple.Safari", "HomePage"]) }
-                else if let now = try plist(path) { now.removeObject(forKey: "HomePage"); try save(path, now) }
-            }
-            r.items.append(Item(.newTab, b, "Safari", "Home page", detail: page, status: "Set", remove: remove))
+        let page = d?["HomePage"] as? String ?? ""
+        let remove = Change {
+            if realHome { try Backup.copy(path); _ = try run("/usr/bin/defaults", ["delete", "com.apple.Safari", "HomePage"]) }
+            else if let now = try plist(path) { now.removeObject(forKey: "HomePage"); try save(path, now) }
         }
+        let item = Item(.newTab, b, "Safari", "Home page", detail: page.isEmpty ? "Safari default" : page, status: page.isEmpty ? "" : "Set",
+                        remove: page.isEmpty ? nil : remove)
+        item.setValue = { url in
+            if realHome { try Backup.copy(path); _ = try run("/usr/bin/defaults", ["write", "com.apple.Safari", "HomePage", "-string", url]) }
+            else { let now = try plist(path) ?? NSMutableDictionary(); now["HomePage"] = url; try save(path, now) }
+        }
+        r.items.append(item)
     }
 }
 
