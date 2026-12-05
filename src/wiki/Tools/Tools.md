@@ -22,6 +22,8 @@
 | [[Stress Test]] | `Tools\Stress Test\` | GPU and CPU load testing |
 | [[Utilities]] | `Tools\Utilities\` | Zip files, driver removal, file search, text editing, SSH |
 
+For pop-ups, hijacked searches and other browser trouble, start at [[Browser Tools]].
+
 ## Extra: Sysinternals Suite
 The full Microsoft Sysinternals Suite is in the hidden `programs\` folder. It has no launcher: open `programs\` (show hidden items) and run the tool you need from there. Do not move it out.
 

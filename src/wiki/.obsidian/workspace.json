@@ -27,12 +27,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "index.md",
+                "file": "Tools/Tools.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "index"
+              "title": "Tools"
             }
           }
         ],
@@ -103,7 +103,91 @@
   "right": {
     "id": "394d0b249f43afc8",
     "type": "split",
-    "children": [],
+    "children": [
+      {
+        "id": "6db9d7bc0a7f7656",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "aadb9fbea416875f",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "Tools/Tools.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "cb44735813271fcf",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "Tools/Tools.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "f213cb4709467805",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "c93fd67d2211db34",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "2e056cfd6d0c631b",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "Tools/Tools.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
     "direction": "horizontal",
     "width": 300,
     "collapsed": true
@@ -124,19 +208,32 @@
   "lastOpenFiles": [
     "BIOS boot menu.md",
     "Drive Structure - DO NOT MODIFY.md",
-    "ISOs.md",
     "Tools/BitUnlocker.md",
     "Tools/User Manager.md",
     "Tools/Utilities.md",
-    "Tools/Malware Scans.md",
     "Tools/Storage.md",
     "Tools/Stress Test.md",
     "Tools/UefiRebuilder.md",
-    "Updating.md",
-    "Tools/Tools.md",
-    "index.md",
-    "Features.md",
     "Tools/Winget Installer.md",
+    "SystemRescue.md",
+    "index.md",
+    "ISOs.md",
+    "Tools/Tools.md",
+    "Tools/Browser Health.md",
+    "Tools/Malware Scans.md",
+    "Updating.md",
+    "Features.md",
+    "Tools/Browser Tools.md",
+    "Tools/Malware Scans.md.tmp.33408.caf961cd004f",
+    "Tools/Browser Health.md.tmp.33408.5c9c99b1f950",
+    "Tools/Tools.md.tmp.33408.59c301923db9",
+    "ISOs.md.tmp.33408.d331edd5f7f0",
+    "index.md.tmp.33408.3ba77089e580",
+    "index.md.tmp.33408.2e4acb916371",
+    "index.md.tmp.33408.beaa8df58aca",
+    "index.md.tmp.33408.8eed6c103857",
+    "Updating.md.tmp.33408.81aa20f7d9e9",
+    "Updating.md.tmp.33408.224fa99022e0",
     "Welcome.md"
   ]
 }

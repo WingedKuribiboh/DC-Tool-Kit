@@ -32,7 +32,7 @@ Choose *Try* / *Start live* to use it without changing the machine.
 |---|---|---|
 | Hiren's BootCD PE | `HBCD_PE_x64.iso` | A Windows desktop that runs from the USB. Password reset, disk and partition tools, backup/imaging, malware scanning, driver tools. Best place to run [[UefiRebuilder]] and other toolkit tools on a PC that will not boot. Needs a 64-bit UEFI PC. |
 | Memtest86+ | `Memtest86plus.iso` | RAM test. Let it run at least 1-2 full passes. Any error means a bad RAM stick or slot. Does not change anything. |
-| systemrescue.iso (shown by file name) | `systemrescue.iso` | Linux rescue system: disk repair, partitioning (GParted), file recovery, command-line tools. |
+| systemrescue.iso (shown by file name) | `systemrescue.iso` | Linux rescue system: disk repair, partitioning (GParted), file recovery, command-line tools. See [[SystemRescue]]. |
 | ShredOS | `shredos.iso` | **Secure disk wipe.** See warning below. |
 
 > [!danger] ShredOS destroys data permanently

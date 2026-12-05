@@ -16,10 +16,10 @@ The updater only downloads what changed. It remembers installed versions in `sys
 1. Plug in the drive and open it in File Explorer.
 2. Double-click **`UpdateToolkit.exe`** at the root of the drive.
 3. Choose what to update:
-   - **Update All** - ISOs and programs (normal choice)
-   - **ISOs** - only the boot ISOs
-   - **Tools** - only the programs in `Tools\`
-   - **Update Toolkit** - a new version of the toolkit itself (see below)
+   - **Update All** - ISOs and programs (normal choice). It does **not** update the toolkit itself.
+   - **Update ISOs** - only the boot ISOs
+   - **Update Tools** - only the programs in `Tools\`
+   - **Update Toolkit** - a new version of the toolkit itself (see [[Updating#Updating the toolkit itself|below]])
 4. Optional tick boxes: **check only** (shows what is out of date, downloads nothing) and **force re-download** (downloads everything again, use if a file is broken).
 5. Watch the progress bars and log. Wait for it to say it has finished, then close it.
 6. Safely eject the drive.
@@ -46,13 +46,50 @@ These are kept as they are and only change when a new toolkit version is install
 | One program or ISO keeps failing                                        | Run it again with **force re-download**. If it still fails, report it to the toolkit maintainer.                                                                         |
 | ~~Drive is full~~                                                           | ~~Use a bigger drive (64 GB or more is recommended). Do not delete toolkit files to make space.~~                                                                            |
 
-## Installing a new toolkit version
-Open the updater and click **Update Toolkit**. It checks GitHub for the latest release and, if it is newer, downloads and verifies the installer. On Windows the installer then opens with your drive filled in: click **Extract**. On a Mac click **Install**; the updater reopens when it is done.
+## Updating the toolkit itself
+The **Update Toolkit** button gets new versions of the toolkit (its tools, boot menu, updater and this handbook). It compares the version on your drive with the latest release on GitHub. The version on the drive is stored in `system\Update\VERSION`.
+
+| What happens | Details |
+|---|---|
+| Already up to date | The log says *up to date*. Nothing is downloaded. |
+| A newer release exists | The installer for your system is downloaded to the **computer's** temporary folder and checked (SHA-256) before it can run. |
+| What is kept | Your ISOs, downloaded programs and `ver.log`. The drive keeps its name. |
+| What is replaced | The rest of the toolkit, including the updater. |
+
+**On Windows**
+1. Click **Update Toolkit** and wait for the download.
+2. The updater closes and the installer opens with your drive filled in. Check the drive letter.
+3. Click **Extract**, then **Yes** to confirm.
+4. When it finishes, open `UpdateToolkit.exe` again and run **Update All** to fetch anything new.
+
+**On a Mac**
+1. Click **Update Toolkit** and wait for the download.
+2. Click **Install** when asked (**Not Now** leaves the drive unchanged).
+3. The updater closes, installs the new version and reopens. Run **Update All**.
+
+In the Terminal version (`system/Update/UpdateToolkit.command`), pick **5** (*Update the toolkit itself*) and answer **y** to install.
+
+**Options**
+- **Check only** shows the installed and latest versions without downloading.
+- **Force re-download** reinstalls the latest release even if you already have it. Use it to repair a damaged toolkit.
+
+> [!warning] Do not unplug the drive while the installer is running.
+
+> [!info] No **Update Toolkit** button?
+> The drive has an older version. Install the latest one by hand, once (below).
+
+### If Update Toolkit fails
+| Message in the log | Fix |
+|---|---|
+| `system/key.txt holds a BitLocker key` | The installer would delete the key. Finish the unlock (see [[BitUnlocker]]) or clear the key, then try again. |
+| `GitHub lists no sha256` or `has no ... installer` | Install by hand (below) and tell the toolkit maintainer. |
+| `checksum mismatch; download discarded` | The download was damaged. Try again, preferably on another network. |
+| `is a git checkout` | Maintainer copies only: update with `git pull`. |
 
 > [!note] For the maintainer
-> Before building a release, set `system/Update/VERSION` to the release tag (for example `v1.3.0`).
+> Before building a release, set `system/Update/VERSION` to the release tag (for example `v1.3.0`) and change the version in the banner on [[index|Welcome]] to match.
 
-### By hand
+## Installing a new version by hand
 New versions come as an installer: `DC-Tool-Kit-<version>-windows.exe` (Windows) or `DC-Tool-Kit-<version>-mac.zip` (Mac).
 
 **Download the latest version:** [github.com/WingedKuribiboh/DC-Tool-Kit/releases/latest](https://github.com/WingedKuribiboh/DC-Tool-Kit/releases/latest) - under **Assets**, download the file for your system.

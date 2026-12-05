@@ -54,4 +54,4 @@ Select the row and press **Change**, then type the new address.
 ## Backups
 Everything changed or deleted is copied first to the machine being worked on: `%LOCALAPPDATA%\DC-Toolkit\BrowserHealthBackup` (Windows) or `~/Library/Application Support/DCToolKit/BrowserHealthBackup` (Mac). `index.txt` there says where each file came from. To undo, close the browser and copy the file back.
 
-Back to [[Tools]].
+Back to [[Browser Tools]] · [[Tools]].
